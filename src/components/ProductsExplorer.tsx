@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Filter, SlidersHorizontal, Star, X } from "lucide-react";
 import { ProductCard } from "./ProductCard";
-import { categories, type CategoryKey, type Product } from "@/data/products";
+import type { Product } from "@/data/products";
 
-type CatFilter = "all" | "featured" | CategoryKey;
+/** "all", "featured" or a category key. */
+type CatFilter = string;
 type Sort = "newest" | "popular" | "rating" | "price-asc" | "price-desc";
 
 const toTime = (d: string) => {
@@ -23,9 +24,11 @@ const sortLabels: Record<Sort, string> = {
 
 export function ProductsExplorer({
   products,
+  categories,
   inlineThumbs = {},
 }: {
   products: Product[];
+  categories: { key: string; label: string }[];
   /** slug -> data URI for the first cards in the default order (LCP). */
   inlineThumbs?: Record<string, string>;
 }) {
@@ -45,8 +48,9 @@ export function ProductsExplorer({
     const cp = sp.get("category");
     /* eslint-disable react-hooks/set-state-in-effect -- one-time sync from the URL after hydration */
     if (qp) setQ(qp);
-    if (cp && (cp === "featured" || categories.some((c) => c.key === cp))) setCat(cp as CatFilter);
+    if (cp && (cp === "featured" || categories.some((c) => c.key === cp))) setCat(cp);
     /* eslint-enable react-hooks/set-state-in-effect */
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on mount
   }, []);
 
   // Keep the URL shareable.
@@ -62,7 +66,7 @@ export function ProductsExplorer({
     const m: Record<string, number> = { all: products.length, featured: products.filter((p) => p.featured).length };
     for (const c of categories) m[c.key] = products.filter((p) => p.category === c.key).length;
     return m;
-  }, [products]);
+  }, [products, categories]);
 
   const list = useMemo(() => {
     const term = q.trim().toLowerCase();

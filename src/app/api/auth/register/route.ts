@@ -1,16 +1,12 @@
 import { NextResponse } from "next/server";
-import { randomUUID } from "node:crypto";
-import { hashPassword, startSession } from "@/lib/auth";
-import { publicUser, users } from "@/lib/db";
+import { admin } from "@/lib/admin-api";
+import { startSession, type Session } from "@/lib/auth";
+import { adminError, badJson, fail, readJson } from "@/lib/http";
 import { countries, countryCodes, EMAIL_RE, passwordIssues, PHONE_RE } from "@/lib/validation";
 
 export async function POST(req: Request) {
-  let b: Record<string, unknown>;
-  try {
-    b = await req.json();
-  } catch {
-    return NextResponse.json({ ok: false, error: "Invalid request." }, { status: 400 });
-  }
+  const b = await readJson(req);
+  if (!b) return badJson();
   const s = (k: string, max = 100) => (typeof b[k] === "string" ? (b[k] as string).trim().slice(0, max) : "");
 
   const firstName = s("firstName", 50);
@@ -36,30 +32,14 @@ export async function POST(req: Request) {
   if (b.acceptTerms !== true) errors.acceptTerms = "You must accept the terms to continue.";
 
   if (Object.keys(errors).length) {
-    return NextResponse.json({ ok: false, error: "Please fix the highlighted fields.", errors }, { status: 422 });
+    return fail(422, "Please fix the highlighted fields.", errors);
   }
 
-  const user = {
-    id: randomUUID(),
-    firstName,
-    lastName,
-    email,
-    countryCode,
-    phone,
-    company: company || undefined,
-    country,
-    newsletter: b.newsletter === true,
-    passwordHash: await hashPassword(password),
-    createdAt: new Date().toISOString(),
-  };
-
-  if (!(await users.create(user))) {
-    return NextResponse.json(
-      { ok: false, error: "An account with this email already exists.", errors: { email: "This email is already registered. Please log in." } },
-      { status: 409 },
-    );
-  }
-
-  await startSession(user.id, user.firstName, true);
-  return NextResponse.json({ ok: true, user: publicUser(user) });
+  const r = await admin<Session>("/market/auth/register", {
+    method: "POST",
+    body: { firstName, lastName, email, countryCode, phone, company, country, newsletter: b.newsletter === true, password },
+  });
+  if (!r.ok) return r.status === 409 ? fail(409, r.error, { email: "This email is already registered. Please log in." }) : adminError(r);
+  await startSession(r.data);
+  return NextResponse.json({ ok: true, user: r.data.user });
 }

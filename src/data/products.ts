@@ -1,12 +1,5 @@
 export type ProductType = "app" | "addon";
 
-export type CategoryKey =
-  | "add-ons"
-  | "business-service"
-  | "ecommerce-marketplace"
-  | "education-lms"
-  | "health-fitness";
-
 export type ThumbIcon =
   | "cart"
   | "salad"
@@ -35,10 +28,13 @@ export type Product = {
   name: string;
   title: string;
   type: ProductType;
-  category: CategoryKey;
+  /** Used in ?category= links. */
+  category: string;
+  categoryLabel: string;
   featured?: boolean;
   isNew?: boolean;
   price: number;
+  extendedPrice: number;
   oldPrice?: number;
   rating?: number;
   sales?: number;
@@ -53,11 +49,11 @@ export type Product = {
   platform: string;
   techStack: string[];
   integrations: string[];
-  /** Photo cover generated with Higgsfield (falls back to the SVG thumbnail). */
+  /** Cover photo (falls back to the drawn SVG artwork). */
   image?: string;
 };
 
-export const categories: { key: CategoryKey; label: string }[] = [
+export const categories: { key: string; label: string }[] = [
   { key: "add-ons", label: "Add-ons" },
   { key: "business-service", label: "Business and Service" },
   { key: "ecommerce-marketplace", label: "eCommerce and Marketplace" },
@@ -68,7 +64,11 @@ export const categories: { key: CategoryKey; label: string }[] = [
 const appStack = ["Flutter", "Laravel", "Next.js", "MySQL", "Firebase"];
 const appIntegrations = ["Firebase Cloud Messaging", "SMTP Email", "SMS Gateway Integration", "Google Gemini AI"];
 
-export const products: Product[] = [
+/**
+ * The catalogue this site started with. The live one is in the admin panel (Marketplace →
+ * Products) and comes through lib/catalog.ts; this copy is only shown until the admin is connected.
+ */
+const starter: Omit<Product, "categoryLabel" | "extendedPrice">[] = [
   {
     slug: "freshcart-hyperlocal-grocery-organic-food-delivery",
     name: "FreshCart",
@@ -429,18 +429,13 @@ const productImages: Record<string, string> = {
   "greenmart-multi-vendor-organic-marketplace": "farm",
   "gympro-gym-membership-trainer-booking": "gym",
 };
-for (const p of products) {
-  const img = productImages[p.slug];
-  if (img) p.image = `/images/${img}.webp`;
-}
 
-export const getProduct = (slug: string) => products.find((p) => p.slug === slug);
+export const builtInProducts: Product[] = starter.map((p) => ({
+  ...p,
+  categoryLabel: categories.find((c) => c.key === p.category)?.label ?? p.category,
+  extendedPrice: Math.round((p.price * 41.6) / 100) * 100 - 1,
+  image: productImages[p.slug] && `/images/${productImages[p.slug]}.webp`,
+}));
 
 export const discountOf = (p: Product) =>
   p.oldPrice && p.oldPrice > p.price ? Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100) : 0;
-
-export const featuredApps = products.filter((p) => p.featured && p.type === "app").slice(0, 8);
-/** Home "Our Kits" row: ready-made app kits that aren't already in Featured Products. */
-export const productKits = products.filter((p) => !p.featured && p.type === "app").slice(0, 4);
-
-export const categoryLabel = (key: CategoryKey) => categories.find((c) => c.key === key)?.label ?? key;

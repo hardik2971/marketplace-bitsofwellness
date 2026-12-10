@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowRight, Info, LoaderCircle, Lock, ShoppingCart } from "lucide-react";
+import { ArrowRight, LoaderCircle, Lock, ShoppingCart } from "lucide-react";
 import { Field, fieldClass } from "@/components/forms/Field";
 import { useStore } from "@/components/store/StoreProvider";
 import { OrderSummary } from "./OrderSummary";
 import { useCartLines } from "./CartView";
+import type { Shop } from "@/lib/pricing";
 import { inr } from "@/lib/site";
-import { countries, EMAIL_RE, GSTIN_RE, indianStates, paymentMethods, PHONE_RE, POSTAL_RE } from "@/lib/validation";
+import { countries, EMAIL_RE, GSTIN_RE, indianStates, PHONE_RE, POSTAL_RE } from "@/lib/validation";
 
 type Billing = {
   fullName: string;
@@ -37,9 +38,7 @@ const empty: Billing = {
   country: "India",
 };
 
-const DEMO_PAYMENTS = process.env.NEXT_PUBLIC_PAYMENT_MODE !== "live";
-
-function validate(b: Billing, payment: string, terms: boolean) {
+function validate(b: Billing, terms: boolean) {
   const e: Record<string, string> = {};
   if (b.fullName.trim().length < 2) e.fullName = "Enter your full name.";
   if (!EMAIL_RE.test(b.email.trim())) e.email = "Enter a valid email.";
@@ -50,27 +49,26 @@ function validate(b: Billing, payment: string, terms: boolean) {
   if (b.state.trim().length < 2) e.state = "Enter your state.";
   if (!POSTAL_RE.test(b.postalCode.trim())) e.postalCode = "Enter a valid PIN / postal code.";
   if (!b.country) e.country = "Choose your country.";
-  if (!payment) e.paymentMethod = "Choose a payment method.";
   if (!terms) e.acceptTerms = "Please accept the license terms.";
   return e;
 }
 
-export function CheckoutForm() {
+export function CheckoutForm({ shop }: { shop: Shop }) {
   const router = useRouter();
-  const { ready, cart, clearCart } = useStore();
-  const { lines, subtotal, tax, total } = useCartLines();
+  const { ready, clearCart } = useStore();
+  const { lines, subtotal, tax, total } = useCartLines(shop);
   const [b, setB] = useState<Billing>(empty);
-  const [payment, setPayment] = useState("upi");
   const [terms, setTerms] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [placed, setPlaced] = useState(false);
 
   // Pre-fill billing details from the signed-in account.
   useEffect(() => {
     let cancelled = false;
     fetch("/api/auth/me", { cache: "no-store" })
-      .then((r) => r.json())
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then(({ user }) => {
         if (cancelled) return;
         if (!user) {
@@ -100,7 +98,7 @@ export function CheckoutForm() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const errs = validate(b, payment, terms);
+    const errs = validate(b, terms);
     setErrors(errs);
     setFormError("");
     if (Object.keys(errs).length) {
@@ -113,13 +111,13 @@ export function CheckoutForm() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          items: cart.map(({ slug, license, plan }) => ({ slug, license, plan })),
+          items: lines.map(({ item: { slug, license, plan } }) => ({ slug, license, plan })),
+          total,
           billing: b,
-          paymentMethod: payment,
           acceptTerms: terms,
         }),
       });
-      const json = (await res.json()) as { ok: boolean; orderId?: string; error?: string; errors?: Record<string, string> };
+      const json = (await res.json()) as { ok: boolean; orderId?: string; payUrl?: string | null; error?: string; errors?: Record<string, string> };
       if (res.status === 401) {
         router.replace("/login?next=%2Fcheckout");
         return;
@@ -128,12 +126,24 @@ export function CheckoutForm() {
         if (json.errors) setErrors(json.errors);
         throw new Error(json.error || "Could not place your order. Please try again.");
       }
+      setPlaced(true);
       clearCart();
-      router.push(`/order-success?id=${encodeURIComponent(json.orderId)}`);
+      // Razorpay's own page takes the payment and then returns to /order-success. If it couldn't be
+      // opened, the order is saved and that page has a Pay now button.
+      if (json.payUrl) window.location.assign(json.payUrl);
+      else router.push(`/order-success?id=${encodeURIComponent(json.orderId)}`);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Could not place your order. Please try again.");
       setBusy(false);
     }
+  }
+
+  if (placed) {
+    return (
+      <p role="status" className="flex items-center justify-center gap-2 py-20 text-body">
+        <LoaderCircle aria-hidden="true" className="size-5 animate-spin" /> Order placed. Opening the payment page…
+      </p>
+    );
   }
 
   if (ready && !lines.length) {
@@ -231,45 +241,16 @@ export function CheckoutForm() {
 
         <section aria-labelledby="payment-title" className="rounded-2xl border border-line bg-white p-5 sm:p-6">
           <h2 id="payment-title" className="text-lg font-semibold text-ink">
-            Payment Method
+            Payment
           </h2>
-          <fieldset className="mt-4 grid gap-3 sm:grid-cols-2" aria-describedby={errors.paymentMethod ? "pay-err" : undefined}>
-            <legend className="sr-only">Choose a payment method</legend>
-            {paymentMethods.map((m) => (
-              <label
-                key={m.key}
-                className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 ${payment === m.key ? "border-brand-600 bg-brand-50" : "border-line hover:border-brand-300"}`}
-              >
-                <input
-                  type="radio"
-                  name="payment"
-                  value={m.key}
-                  checked={payment === m.key}
-                  onChange={() => setPayment(m.key)}
-                  className="mt-0.5 size-5 shrink-0 accent-brand-600"
-                />
-                <span>
-                  <span className="block text-[15px] font-semibold text-ink">{m.label}</span>
-                  <span className="block text-sm text-body">{m.hint}</span>
-                </span>
-              </label>
-            ))}
-          </fieldset>
-          {errors.paymentMethod && (
-            <p id="pay-err" className="mt-2 text-sm text-red-700">
-              {errors.paymentMethod}
-            </p>
-          )}
-          <p className="mt-4 flex items-start gap-2 text-sm text-body">
-            <Lock aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand-600" />
-            Payments are processed securely by our payment partner. We never store your card or bank details.
+          <p className="mt-3 text-[15px] leading-6 text-body">
+            The next step opens Razorpay&apos;s secure page, where you can pay by UPI, card, net banking or wallet. You&apos;ll come back
+            here once you&apos;ve paid.
           </p>
-          {DEMO_PAYMENTS && (
-            <p className="mt-3 flex items-start gap-2 rounded-lg bg-accent-50 px-4 py-3 text-sm text-accent-700">
-              <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-              Demo mode: no real payment is taken. Orders are confirmed immediately so you can test the full flow.
-            </p>
-          )}
+          <p className="mt-3 flex items-start gap-2 text-sm text-body">
+            <Lock aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand-600" />
+            We never see or store your card or bank details.
+          </p>
         </section>
       </div>
 
@@ -297,7 +278,7 @@ export function CheckoutForm() {
           </Link>
         </section>
 
-        <OrderSummary subtotal={subtotal} tax={tax} total={total}>
+        <OrderSummary gstPercent={shop.gstPercent} subtotal={subtotal} tax={tax} total={total}>
           <div className="mt-5">
             <label className="flex cursor-pointer items-start gap-2.5 text-sm text-ink">
               <input

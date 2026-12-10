@@ -2,12 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { ArrowUp } from "lucide-react";
-import { site } from "@/lib/site";
 import { useStore } from "./store/StoreProvider";
 
 export function FloatingActions() {
   const [showTop, setShowTop] = useState(false);
-  const { ready, consent } = useStore();
+  const { ready, consent, whatsapp } = useStore();
   // Stay out of the way while the cookie banner is on screen.
   const bannerOpen = ready && !consent;
 
@@ -32,7 +31,7 @@ export function FloatingActions() {
         <ArrowUp aria-hidden="true" className="size-6" strokeWidth={2.5} />
       </button>
       <a
-        href={`https://wa.me/${site.whatsapp}`}
+        href={`https://wa.me/${whatsapp}`}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Chat with us on WhatsApp"

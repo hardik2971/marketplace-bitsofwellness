@@ -17,6 +17,9 @@ export type CartItem = {
 };
 
 type Store = {
+  /** Rupees per US dollar, and the WhatsApp number, from the admin's settings. */
+  usdRate: number;
+  whatsapp: string;
   ready: boolean;
   userName: string | null;
   cart: CartItem[];
@@ -74,7 +77,7 @@ const safeSave = (items: CartItem[]) => {
   }
 };
 
-export function StoreProvider({ children }: { children: React.ReactNode }) {
+export function StoreProvider({ usdRate, whatsapp, children }: { usdRate: number; whatsapp: string; children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [userName, setUserName] = useState<string | null>(null);
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -159,8 +162,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ ready, userName, cart, addToCart, removeFromCart, clearCart, onLogin, logout, currency, setCurrency, consent, setConsent }),
-    [ready, userName, cart, addToCart, removeFromCart, clearCart, onLogin, logout, currency, setCurrency, consent, setConsent],
+    () => ({ usdRate, whatsapp, ready, userName, cart, addToCart, removeFromCart, clearCart, onLogin, logout, currency, setCurrency, consent, setConsent }),
+    [usdRate, whatsapp, ready, userName, cart, addToCart, removeFromCart, clearCart, onLogin, logout, currency, setCurrency, consent, setConsent],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

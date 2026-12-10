@@ -12,12 +12,21 @@ npm run build      # production build (all pages statically prerendered)
 npm start          # serve the production build
 ```
 
-Set your real domain for canonical URLs, sitemap, Open Graph and JSON-LD:
+Copy `.env.example` to `.env.local` and fill in `ADMIN_API_URL` and `ADMIN_APP_KEY`.
 
-```bash
-# .env.local
-NEXT_PUBLIC_SITE_URL=https://www.your-domain.com
-```
+## Where the data is
+
+This site stores nothing. Everything is managed in the admin panel (bitsofwellness-admin):
+
+| In the admin | Shown here |
+| --- | --- |
+| Marketplace → Products, Installation Plans, Reviews, FAQs | Catalogue, installation page, testimonials, FAQ page |
+| Marketplace → Orders, Customers | `/account`, `/order-success` |
+| Settings → Marketplace | Email, phone, WhatsApp, social links, GST %, dollar rate |
+| Website → Contact Messages (From: Marketplace) | Contact form |
+
+Public pages are cached and refresh within a minute or two of a change (`src/lib/catalog.ts`). If the admin is down, the
+last good version stays up. The catalogue in `src/data/` is only a fallback for when the admin isn't connected.
 
 ## Pages
 
@@ -37,21 +46,17 @@ NEXT_PUBLIC_SITE_URL=https://www.your-domain.com
 src/
   app/                 routes, sitemap.ts, robots.ts, manifest.ts, icons
   components/          Header, Footer, ProductCard, ProductsExplorer, PurchaseBox, Faq, …
-  data/                products.ts (catalog), content.ts, installation.ts, pages.ts
-  lib/                 site.ts (brand config, nav, ₹ formatter), thumbs.ts
-scripts/
-  generate-thumbs.mts  builds vector product thumbnails into public/thumbs (runs on predev/prebuild)
+  data/                built-in fallback catalogue, policy pages (pages.ts)
+  lib/                 admin-api.ts + catalog.ts (data from the admin), auth.ts, orders.ts, pricing.ts,
+                       site.ts (brand, nav), thumb-art.ts (drawn product covers)
 public/
   main-logo.png        brand logo (colours in globals.css are derived from it)
   images/*.webp        photos generated with Higgsfield (GPT Image 2.5) – hero, product covers, section backgrounds
 design/                original design references (git-ignored)
 ```
 
-Product photos are mapped in `productImages` inside `src/data/products.ts`; products without a photo fall back to
-the generated SVG artwork.
-
-To add a product, append it to `src/data/products.ts` – the card, detail page, thumbnail, sitemap entry and
-structured data are generated automatically.
+To add a product, use Marketplace → Products in the admin. The card, detail page, sitemap entry and structured data
+follow automatically. Products without a photo get a cover drawn from their colours and icon (`/thumbs/<slug>.svg`).
 
 ## Brand colours (from `main-logo.png`)
 
@@ -81,24 +86,18 @@ Measure Lighthouse against the **production build** (`npm run build && npm start
 | --- | --- |
 | `/register` | Sign-up: first/last name, email, phone (+country code), company (optional), country, password + confirm (strength rules), terms, newsletter opt-in |
 | `/login` | Email + password, show/hide password, "remember me" (30 days), returns to `?next=` |
-| `/forgot-password` | Reset via support email (self-service reset needs an email provider) |
-| `/cart` | Items with licence + installation plan, remove, GST 18 %, total |
-| `/checkout` | Billing details (pre-filled from account), GSTIN, address, state/PIN, payment method, terms → places order |
-| `/order-success` | Confirmation with order details |
-| `/account` | Profile, order history with download links, logout |
+| `/forgot-password` | Emails a link to `/reset-password` (sent by the admin, works for 1 hour) |
+| `/cart` | Items with licence + installation plan, remove, GST, total |
+| `/checkout` | Billing details (pre-filled from account), GSTIN, address, state/PIN, terms → places the order and opens Razorpay |
+| `/order-success` | Where Razorpay returns: paid, or a Pay now button |
+| `/account` | Profile, orders with download links, invoices and Pay now, logout |
 
 - **Guests** who click *Add to Cart* / *Buy Now* are sent to login; their selection is remembered and added to the cart
   right after they log in or register. `/cart`, `/checkout`, `/account`, `/order-success` are protected by `src/proxy.ts`.
-- **Security:** passwords hashed with scrypt; sessions are HMAC-signed, `httpOnly`, `SameSite=Lax` cookies
-  (`AUTH_SECRET`); prices are recalculated on the server (`src/lib/pricing.ts`) so a tampered cart can't change the charge;
-  `?next=` redirects are restricted to same-site paths.
-- **Storage:** users and orders are saved as JSON in `.data/` (`src/lib/db.ts`). This works on a single Node server
-  (`npm start`, VPS, Docker). For serverless hosting (e.g. Vercel) replace `db.ts` with a real database.
-- **Payments:** checkout currently runs in *demo mode* – orders are confirmed without charging. To go live, create a
-  Razorpay/Stripe order in `src/app/api/orders/route.ts`, mark it `paid` from the gateway webhook, and set
-  `NEXT_PUBLIC_PAYMENT_MODE=live`.
-
-Copy `.env.example` to `.env.local` and set `AUTH_SECRET` before deploying.
+- **Security:** accounts live in the admin (bcrypt). `bow_session` is an `httpOnly`, `SameSite=Lax` cookie holding the
+  token the admin issued; changing the password ends old sessions. Prices are worked out by the admin, so a tampered cart
+  can't change the charge. `?next=` redirects are restricted to same-site paths.
+- **Payments:** Razorpay, through the admin's keys. An order becomes paid only when Razorpay confirms it.
 
 ## Cookie banner, currency & social links
 
@@ -106,13 +105,6 @@ Copy `.env.example` to `.env.local` and set `AUTH_SECRET` before deploying.
   `localStorage` (`bow_cookie_consent`). Load analytics/marketing scripts only after consent – listen for the
   `bow:consent` window event or check `consent === "accepted"` from `useStore()`. Policy page: `/cookies-policy`.
 - **Currency** (`src/components/CurrencySwitcher.tsx`, footer): USD / INR display, remembered per visitor.
-  Conversion rate is `USD_RATE` in `src/lib/site.ts`. Checkout and orders are always charged in INR (USD visitors see an
+  The rate is in the admin (Settings → Marketplace). Checkout and orders are always charged in INR (USD visitors see an
   "≈ $" line). Server HTML and structured data stay in INR.
-- **Social links**: edit the `social` list in `src/lib/site.ts` (also used for Organization `sameAs` structured data).
-
-## TODO before going live
-
-- Set `AUTH_SECRET` (see `.env.example`).
-- Connect a payment gateway (see *Payments* above) and an email provider for order emails / password reset.
-- `src/app/api/contact/route.ts` validates input but only logs it – connect your email/CRM provider.
-- Replace the placeholder email / phone / WhatsApp number in `src/lib/site.ts`.
+- **Social links**: Settings → Marketplace in the admin (also used for Organization `sameAs` structured data).

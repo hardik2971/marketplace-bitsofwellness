@@ -1,7 +1,8 @@
 import type { FaqItem } from "@/components/Faq";
 import type { Testimonial } from "@/components/Testimonials";
 
-export const testimonials: Testimonial[] = [
+// Shown only until the admin is connected; the live reviews and FAQs come from there (see lib/catalog.ts).
+export const builtInTestimonials: Testimonial[] = [
   {
     name: "Rucell",
     topic: "Code Quality",
@@ -49,7 +50,7 @@ export const testimonials: Testimonial[] = [
   },
 ];
 
-export const homeFaqs: FaqItem[] = [
+const homeFaqs: FaqItem[] = [
   {
     q: "What is included when I purchase a BitesOfWellness product source code?",
     a: "Most products include complete source code, an admin panel, APIs, documentation, and additional components such as mobile apps and websites, depending on the package. These ready-made health, food and wellness app solutions are designed to help businesses launch faster without building everything from scratch.",
@@ -80,8 +81,7 @@ export const homeFaqs: FaqItem[] = [
   },
 ];
 
-export const allFaqs: FaqItem[] = [
-  ...homeFaqs,
+const moreFaqs: FaqItem[] = [
   {
     q: "Can I get a refund?",
     a: "Because source code is a digital product, refunds are available only if the product is not as described or has a critical issue we cannot fix within a reasonable time. See our Refund Policy for details.",
@@ -99,3 +99,5 @@ export const allFaqs: FaqItem[] = [
     a: "Our apps support popular gateways such as Razorpay, Stripe, PayPal, Paystack, Flutterwave and Cashfree, with more available as add-ons.",
   },
 ];
+
+export const builtInFaqs = [...homeFaqs.map((f) => ({ ...f, home: true })), ...moreFaqs.map((f) => ({ ...f, home: false }))];

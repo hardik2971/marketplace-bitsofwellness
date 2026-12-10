@@ -26,8 +26,7 @@ import { ProductCard } from "@/components/ProductCard";
 import { SectionHeading, CenterHeading } from "@/components/SectionHeading";
 import { Testimonials } from "@/components/Testimonials";
 import { Faq } from "@/components/Faq";
-import { featuredApps, productKits, products } from "@/data/products";
-import { homeFaqs, testimonials } from "@/data/content";
+import { getCatalog } from "@/lib/catalog";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -60,7 +59,6 @@ const stats = [
 ];
 
 const reasons = [
-  { title: `${products.length}+ Proven Products`, text: "Choose from solutions tested by thousands of businesses worldwide.", Icon: Boxes },
   { title: "Trusted by 24,000+ Clients", text: "Helping startups and businesses bring healthy ideas to market faster.", Icon: ShieldCheck },
   { title: "Dedicated Product Support", text: "Work directly with the same team that creates and maintains every product.", Icon: Headset },
   { title: "Rated 4.8★ for Quality & Support", text: "Verified buyers consistently praise our products and service.", Icon: Smile },
@@ -68,7 +66,14 @@ const reasons = [
   { title: "Backed by 10+ Years of Experience", text: "Built by a team with a decade of software product expertise.", Icon: BadgeCheck },
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const { products, testimonials, faqs } = await getCatalog();
+  const apps = products.filter((p) => p.type === "app");
+  const featured = apps.filter((p) => p.featured).slice(0, 8);
+  // "Our Kits": apps that aren't already shown above.
+  const kits = apps.filter((p) => !featured.includes(p)).slice(0, 4);
+  const homeFaqs = faqs.filter((f) => f.home);
+
   return (
     <>
       {/* Hero */}
@@ -166,7 +171,7 @@ export default function HomePage() {
           cta={{ href: "/products", label: "View All Products" }}
         />
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {featuredApps.map((p) => (
+          {featured.map((p) => (
             <ProductCard key={p.slug} product={p} />
           ))}
         </div>
@@ -206,21 +211,23 @@ export default function HomePage() {
           cta={{ href: "/products", label: "View All Kits" }}
         />
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {productKits.map((p) => (
+          {kits.map((p) => (
             <ProductCard key={p.slug} product={p} />
           ))}
         </div>
       </section>
 
       {/* Testimonials */}
-      <section aria-labelledby="loved-title" className="cv-auto container-x pt-6 pb-16 lg:pb-20">
-        <CenterHeading
-          id="loved-title"
-          title="Loved by Founders & Developers"
-          description="Don't just take our word for it. Read what our clients have to say about our code quality and support."
-        />
-        <Testimonials items={testimonials} />
-      </section>
+      {testimonials.length > 0 && (
+        <section aria-labelledby="loved-title" className="cv-auto container-x pt-6 pb-16 lg:pb-20">
+          <CenterHeading
+            id="loved-title"
+            title="Loved by Founders & Developers"
+            description="Don't just take our word for it. Read what our clients have to say about our code quality and support."
+          />
+          <Testimonials items={testimonials} />
+        </section>
+      )}
 
       {/* Why choose */}
       <section aria-labelledby="why-title" className="cv-auto relative isolate overflow-hidden bg-brand-50 py-16 lg:py-20">
@@ -233,7 +240,10 @@ export default function HomePage() {
             description="More than source code - get proven products, expert support, and everything you need to launch with confidence."
           />
           <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {reasons.map(({ title, text, Icon }) => (
+            {[
+              { title: `${products.length} Ready-Made Products`, text: "Choose from solutions tested by thousands of businesses worldwide.", Icon: Boxes },
+              ...reasons,
+            ].map(({ title, text, Icon }) => (
               <li key={title} className="rounded-2xl bg-white p-6">
                 <span className="inline-flex size-16 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
                   <Icon aria-hidden="true" className="size-8" strokeWidth={1.8} />
@@ -254,7 +264,7 @@ export default function HomePage() {
             title="Have Questions? We've Got Answers"
             description="Get quick answers about our products, source code, licenses, support services, and other important information before you buy."
           />
-          <Faq items={homeFaqs} />
+          {homeFaqs.length > 0 && <Faq items={homeFaqs} />}
           <div className="mt-10 flex justify-center">
             <Link href="/faqs" className="btn-outline px-6 py-3 text-base">
               View All FAQs

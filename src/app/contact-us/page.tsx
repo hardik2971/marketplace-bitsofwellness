@@ -3,7 +3,7 @@ import { Clock, Mail, MessageCircle } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { CenterHeading } from "@/components/SectionHeading";
 import { ContactForm } from "@/components/ContactForm";
-import { site } from "@/lib/site";
+import { getCatalog } from "@/lib/catalog";
 
 export const metadata: Metadata = {
   title: "Contact Support – Talk to Our App Experts",
@@ -13,7 +13,8 @@ export const metadata: Metadata = {
   openGraph: { url: "/contact-us" },
 };
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const { contact } = await getCatalog();
   return (
     <>
       <PageHeader
@@ -40,8 +41,8 @@ export default function ContactPage() {
             </span>
             <p className="flex flex-col text-sm">
               <span className="text-muted">Email us</span>
-              <a href={`mailto:${site.email}`} className="font-semibold break-all text-ink hover:text-brand-600">
-                {site.email}
+              <a href={`mailto:${contact.email}`} className="font-semibold break-all text-ink hover:text-brand-600">
+                {contact.email}
               </a>
             </p>
           </li>
@@ -52,12 +53,12 @@ export default function ContactPage() {
             <p className="flex flex-col text-sm">
               <span className="text-muted">WhatsApp</span>
               <a
-                href={`https://wa.me/${site.whatsapp}`}
+                href={`https://wa.me/${contact.whatsapp}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-semibold text-ink hover:text-brand-600"
               >
-                {site.phone}
+                {contact.phone}
               </a>
             </p>
           </li>

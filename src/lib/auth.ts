@@ -1,74 +1,44 @@
 import "server-only";
-import { createHmac, randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
-import { promisify } from "node:util";
+import { cache } from "react";
 import { cookies } from "next/headers";
-import { users } from "./db";
+import { admin } from "./admin-api";
 
-const scrypt = promisify(scryptCb) as (pw: string, salt: string, len: number) => Promise<Buffer>;
-
+/** Holds the login token the admin issued. Only the admin can make or check one. */
 export const SESSION_COOKIE = "bow_session";
 /** Non-sensitive, JS-readable cookie used only to show the user's first name in the header. */
 export const NAME_COOKIE = "bow_uname";
 
-const DEV_SECRET = "dev-only-insecure-secret-change-me";
-const secret = () => {
-  const s = process.env.AUTH_SECRET;
-  if (!s && process.env.NODE_ENV === "production") {
-    console.warn("[auth] AUTH_SECRET is not set – using an insecure development secret.");
-  }
-  return s || DEV_SECRET;
+export type PublicUser = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  countryCode: string;
+  phone: string;
+  company: string;
+  country: string;
+  createdAt: string;
 };
 
-export async function hashPassword(password: string) {
-  const salt = randomBytes(16).toString("hex");
-  const hash = await scrypt(password, salt, 64);
-  return `${salt}:${hash.toString("hex")}`;
-}
+export type Session = { user: PublicUser; token: string; maxAge: number };
 
-export async function verifyPassword(password: string, stored: string) {
-  const [salt, hex] = stored.split(":");
-  if (!salt || !hex) return false;
-  const hash = await scrypt(password, salt, 64);
-  const expected = Buffer.from(hex, "hex");
-  return expected.length === hash.length && timingSafeEqual(expected, hash);
-}
+export const sessionToken = async () => (await cookies()).get(SESSION_COOKIE)?.value;
 
-const b64url = (b: Buffer | string) => Buffer.from(b).toString("base64url");
-
-/** Signed session token: base64url(payload).base64url(hmac). */
-export function signSession(userId: string, maxAgeSec: number) {
-  const payload = b64url(JSON.stringify({ uid: userId, exp: Math.floor(Date.now() / 1000) + maxAgeSec }));
-  const sig = b64url(createHmac("sha256", secret()).update(payload).digest());
-  return `${payload}.${sig}`;
-}
-
-export function verifySession(token: string | undefined): string | null {
+/** The signed-in customer; null when not logged in. Throws if the admin can't be reached. */
+export const currentUser = cache(async (): Promise<PublicUser | null> => {
+  const token = await sessionToken();
   if (!token) return null;
-  const [payload, sig] = token.split(".");
-  if (!payload || !sig) return null;
-  const expected = createHmac("sha256", secret()).update(payload).digest();
-  const given = Buffer.from(sig, "base64url");
-  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
-  try {
-    const { uid, exp } = JSON.parse(Buffer.from(payload, "base64url").toString()) as { uid: string; exp: number };
-    return exp > Date.now() / 1000 ? uid : null;
-  } catch {
-    return null;
-  }
-}
+  const r = await admin<{ user: PublicUser }>("/market/me", { token });
+  if (r.ok) return r.data.user;
+  if (r.status === 401) return null;
+  throw new Error(r.error);
+});
 
-export async function currentUser() {
-  const store = await cookies();
-  const uid = verifySession(store.get(SESSION_COOKIE)?.value);
-  return uid ? users.findById(uid) : undefined;
-}
-
-export async function startSession(userId: string, firstName: string, remember: boolean) {
-  const maxAge = remember ? 60 * 60 * 24 * 30 : 60 * 60 * 24;
+export async function startSession({ token, user, maxAge }: Session) {
   const store = await cookies();
   const secure = process.env.NODE_ENV === "production";
-  store.set(SESSION_COOKIE, signSession(userId, maxAge), { httpOnly: true, sameSite: "lax", secure, path: "/", maxAge });
-  store.set(NAME_COOKIE, encodeURIComponent(firstName), { httpOnly: false, sameSite: "lax", secure, path: "/", maxAge });
+  store.set(SESSION_COOKIE, token, { httpOnly: true, sameSite: "lax", secure, path: "/", maxAge });
+  store.set(NAME_COOKIE, encodeURIComponent(user.firstName), { httpOnly: false, sameSite: "lax", secure, path: "/", maxAge });
 }
 
 export async function endSession() {

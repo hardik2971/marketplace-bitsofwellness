@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Package } from "lucide-react";
 import { currentUser } from "@/lib/auth";
-import { orders } from "@/lib/db";
+import { listOrders } from "@/lib/orders";
 import { PageHeader } from "@/components/PageHeader";
 import { OrderCard, formatDate } from "@/components/account/OrderCard";
 import { LogoutButton } from "@/components/account/LogoutButton";
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default async function AccountPage() {
   const user = await currentUser();
   if (!user) redirect("/login?next=%2Faccount");
-  const list = await orders.listByUser(user.id);
+  const list = await listOrders();
 
   const profile: [string, string][] = [
     ["Name", `${user.firstName} ${user.lastName}`],

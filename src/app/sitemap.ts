@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { products } from "@/data/products";
+import { getCatalog } from "@/lib/catalog";
 import { infoPages } from "@/data/pages";
 import { absUrl } from "@/lib/site";
 
@@ -8,7 +8,10 @@ const toDate = (d: string) => {
   return new Date(Date.UTC(yy, mm - 1, dd));
 };
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const revalidate = 3600;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const { products } = await getCatalog();
   const now = new Date();
   const core: MetadataRoute.Sitemap = [
     { url: absUrl("/"), lastModified: now, changeFrequency: "weekly", priority: 1 },

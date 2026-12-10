@@ -82,8 +82,12 @@ export function ProductCard({ product: p, headingLevel = "h3", eager = false, sr
               {p.rating.toFixed(1)}
               <span className="sr-only"> out of 5</span>
             </span>
-            <span aria-hidden="true" className="size-1 rounded-full bg-gray-300" />
-            <span>{p.sales} sales</span>
+            {p.sales ? (
+              <>
+                <span aria-hidden="true" className="size-1 rounded-full bg-gray-300" />
+                <span>{p.sales} sales</span>
+              </>
+            ) : null}
           </p>
         ) : (
           <p className="mt-2 h-5" aria-hidden="true" />

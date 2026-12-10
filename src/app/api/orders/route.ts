@@ -1,48 +1,23 @@
 import { NextResponse } from "next/server";
-import { randomBytes } from "node:crypto";
-import { currentUser } from "@/lib/auth";
-import { orders, type Order, type OrderItem } from "@/lib/db";
-import { priceLine, totals, type License } from "@/lib/pricing";
-import { countries, EMAIL_RE, GSTIN_RE, paymentMethods, PHONE_RE, POSTAL_RE } from "@/lib/validation";
+import { admin } from "@/lib/admin-api";
+import { sessionToken } from "@/lib/auth";
+import { adminError, badJson, fail, originOf, readJson } from "@/lib/http";
+import { countries, EMAIL_RE, GSTIN_RE, PHONE_RE, POSTAL_RE } from "@/lib/validation";
 
-export async function GET() {
-  const user = await currentUser();
-  if (!user) return NextResponse.json({ ok: false, error: "Please log in." }, { status: 401 });
-  return NextResponse.json({ ok: true, orders: await orders.listByUser(user.id) }, { headers: { "Cache-Control": "no-store" } });
-}
-
+/** Places an order in the admin, which works out the price itself and opens a Razorpay payment. */
 export async function POST(req: Request) {
-  const user = await currentUser();
-  if (!user) return NextResponse.json({ ok: false, error: "Please log in to place an order." }, { status: 401 });
+  const token = await sessionToken();
+  if (!token) return fail(401, "Please log in to place an order.");
+  const b = await readJson(req);
+  if (!b) return badJson();
 
-  let b: Record<string, unknown>;
-  try {
-    b = await req.json();
-  } catch {
-    return NextResponse.json({ ok: false, error: "Invalid request." }, { status: 400 });
-  }
-
-  // Items: re-price everything on the server – client prices are never trusted.
-  const rawItems = Array.isArray(b.items) ? b.items.slice(0, 20) : [];
-  const items: OrderItem[] = [];
-  for (const it of rawItems) {
-    if (!it || typeof it !== "object") continue;
-    const { slug, license, plan } = it as Record<string, unknown>;
-    if (typeof slug !== "string" || (license !== "regular" && license !== "extended") || typeof plan !== "string") continue;
-    const line = priceLine(slug, license as License, plan);
-    if (!line) continue;
-    items.push({
-      slug,
-      name: line.product.title,
-      license: license as License,
-      plan,
-      planName: line.plan?.name,
-      licensePrice: line.licensePrice,
-      planPrice: line.planPrice,
-      total: line.total,
-    });
-  }
-  if (!items.length) return NextResponse.json({ ok: false, error: "Your cart is empty." }, { status: 422 });
+  const items = (Array.isArray(b.items) ? b.items.slice(0, 20) : []).flatMap((it: unknown) => {
+    const { slug, license, plan } = (it ?? {}) as Record<string, unknown>;
+    return typeof slug === "string" && typeof plan === "string" && (license === "regular" || license === "extended")
+      ? [{ slug, license: license as "regular" | "extended", plan }]
+      : [];
+  });
+  if (!items.length) return fail(422, "Your cart is empty.");
 
   const bill = (b.billing ?? {}) as Record<string, unknown>;
   const s = (k: string, max = 120) => (typeof bill[k] === "string" ? (bill[k] as string).trim().slice(0, max) : "");
@@ -50,8 +25,8 @@ export async function POST(req: Request) {
     fullName: s("fullName", 100),
     email: s("email").toLowerCase(),
     phone: s("phone", 20).replace(/[\s-]/g, ""),
-    company: s("company", 100) || undefined,
-    gstin: s("gstin", 15).toUpperCase() || undefined,
+    company: s("company", 100),
+    gstin: s("gstin", 15).toUpperCase(),
     address: s("address", 200),
     city: s("city", 60),
     state: s("state", 60),
@@ -69,26 +44,14 @@ export async function POST(req: Request) {
   if (billing.state.length < 2) errors.state = "Enter your state.";
   if (!POSTAL_RE.test(billing.postalCode)) errors.postalCode = "Enter a valid PIN / postal code.";
   if (!countries.includes(billing.country)) errors.country = "Choose your country.";
-  const paymentMethod = typeof b.paymentMethod === "string" ? b.paymentMethod : "";
-  if (!paymentMethods.some((m) => m.key === paymentMethod)) errors.paymentMethod = "Choose a payment method.";
   if (b.acceptTerms !== true) errors.acceptTerms = "Please accept the license terms.";
-  if (Object.keys(errors).length) {
-    return NextResponse.json({ ok: false, error: "Please fix the highlighted fields.", errors }, { status: 422 });
-  }
+  if (Object.keys(errors).length) return fail(422, "Please fix the highlighted fields.", errors);
 
-  const t = totals(items.reduce((sum, i) => sum + i.total, 0));
-  const order: Order = {
-    id: `BOW-${Date.now().toString(36).toUpperCase()}-${randomBytes(2).toString("hex").toUpperCase()}`,
-    userId: user.id,
-    items,
-    ...t,
-    currency: "INR",
-    paymentMethod,
-    // TODO: create a Razorpay/Stripe order here and mark as paid from the gateway webhook.
-    status: "paid",
-    billing,
-    createdAt: new Date().toISOString(),
-  };
-  await orders.create(order);
-  return NextResponse.json({ ok: true, orderId: order.id });
+  // The total on the customer's screen goes along, so the admin can refuse if a price has changed since.
+  const r = await admin<{ orderId: string; payUrl: string | null }>("/market/orders", {
+    method: "POST",
+    token,
+    body: { items, billing, total: b.total, origin: originOf(req) },
+  });
+  return r.ok ? NextResponse.json({ ok: true, orderId: r.data.orderId, payUrl: r.data.payUrl }) : adminError(r);
 }

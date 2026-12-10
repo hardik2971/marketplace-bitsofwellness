@@ -6,7 +6,11 @@ import { FloatingActions } from "@/components/FloatingActions";
 import { JsonLd } from "@/components/JsonLd";
 import { StoreProvider } from "@/components/store/StoreProvider";
 import { CookieConsent } from "@/components/CookieConsent";
-import { site, absUrl, social } from "@/lib/site";
+import { getCatalog, type Catalog } from "@/lib/catalog";
+import { site, absUrl } from "@/lib/site";
+
+// Pages are kept for a minute, then rebuilt with whatever has changed in the admin.
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -48,19 +52,19 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-const orgLd = {
+const orgLd = ({ contact, social }: Catalog) => ({
   "@context": "https://schema.org",
   "@type": "Organization",
   "@id": `${site.url}/#organization`,
   name: site.name,
   url: site.url,
   logo: absUrl("/main-logo.png"),
-  email: site.email,
+  email: contact.email,
   sameAs: social.filter((x) => x.key !== "whatsapp").map((x) => x.href),
   contactPoint: [
-    { "@type": "ContactPoint", contactType: "customer support", email: site.email, telephone: site.phone, availableLanguage: ["English", "Hindi"] },
+    { "@type": "ContactPoint", contactType: "customer support", email: contact.email, telephone: contact.phone, availableLanguage: ["English", "Hindi"] },
   ],
-};
+});
 
 const websiteLd = {
   "@context": "https://schema.org",
@@ -76,7 +80,8 @@ const websiteLd = {
   },
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const catalog = await getCatalog();
   return (
     <html lang="en">
       <body className="flex min-h-dvh flex-col bg-white text-ink">
@@ -86,16 +91,16 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         >
           Skip to main content
         </a>
-        <StoreProvider>
+        <StoreProvider usdRate={catalog.usdRate} whatsapp={catalog.contact.whatsapp}>
           <Header />
           <main id="main" className="flex-1">
             {children}
           </main>
-          <Footer />
+          <Footer social={catalog.social} />
           <FloatingActions />
           <CookieConsent />
         </StoreProvider>
-        <JsonLd data={[orgLd, websiteLd]} />
+        <JsonLd data={[orgLd(catalog), websiteLd]} />
       </body>
     </html>
   );

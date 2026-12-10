@@ -28,22 +28,19 @@ import { PurchaseBox } from "@/components/PurchaseBox";
 import { Faq } from "@/components/Faq";
 import { JsonLd } from "@/components/JsonLd";
 import { ProductCard } from "@/components/ProductCard";
-import { categoryLabel, getProduct, products } from "@/data/products";
+import { getCatalog } from "@/lib/catalog";
 import { licenseRows, productContent } from "@/data/product-content";
-import { testimonials } from "@/data/content";
 import { absUrl, inr, site } from "@/lib/site";
 import { thumbDataUri } from "@/lib/thumbs";
-import { extendedPriceOf } from "@/lib/pricing";
+import { shopOf } from "@/lib/pricing";
 
-export const dynamicParams = false;
-
-export function generateStaticParams() {
-  return products.map((p) => ({ slug: p.slug }));
+export async function generateStaticParams() {
+  return (await getCatalog()).products.map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/products/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const p = getProduct(slug);
+  const p = (await getCatalog()).products.find((x) => x.slug === slug);
   if (!p) return {};
   const title = p.title.length > 60 ? `${p.name} – ${p.tagline}` : p.title;
   const description = `${p.summary} Price ${inr(p.price)}. Lifetime updates & support.`.slice(0, 160);
@@ -66,11 +63,12 @@ const ecoColors = ["border-l-blue-600", "border-l-pink-500", "border-l-brand-500
 
 export default async function ProductPage({ params }: PageProps<"/products/[slug]">) {
   const { slug } = await params;
-  const p = getProduct(slug);
+  const catalog = await getCatalog();
+  const { products, testimonials } = catalog;
+  const p = products.find((x) => x.slug === slug);
   if (!p) notFound();
 
   const c = productContent(p);
-  const extendedPrice = extendedPriceOf(p);
   const related = products.filter((x) => x.slug !== p.slug && x.type === p.type).slice(0, 3);
   const reviews = testimonials.slice(0, 3);
   const url = absUrl(`/products/${p.slug}`);
@@ -82,7 +80,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
     description: p.summary,
     sku: p.slug,
     image: [absUrl(p.image ?? `/thumbs/${p.slug}.svg`), absUrl("/og-image.png")],
-    category: categoryLabel(p.category),
+    category: p.categoryLabel,
     brand: { "@type": "Brand", name: site.name },
     offers: {
       "@type": "Offer",
@@ -133,7 +131,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
               </li>
             )}
             <li>
-              Category: <strong className="font-semibold">{categoryLabel(p.category)}</strong>
+              Category: <strong className="font-semibold">{p.categoryLabel}</strong>
             </li>
           </ul>
         </div>
@@ -166,7 +164,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
                 </div>
               ) : (
                 <Image
-                  src={thumbDataUri(p.slug)}
+                  src={thumbDataUri(p)}
                   alt={`${p.name} product preview showing the ${p.chips.join(", ")}`}
                   width={680}
                   height={340}
@@ -197,7 +195,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
 
           {/* Sidebar – directly after the preview on mobile, right column on desktop */}
           <aside aria-label="Purchase options" className="space-y-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-            <PurchaseBox slug={p.slug} name={p.name} title={p.title} image={p.image} price={p.price} oldPrice={p.oldPrice} extendedPrice={extendedPrice} />
+            <PurchaseBox slug={p.slug} name={p.name} title={p.title} image={p.image} price={p.price} oldPrice={p.oldPrice} extendedPrice={p.extendedPrice} plans={shopOf(catalog).plans} />
             <section aria-labelledby="info-title" className="rounded-2xl border border-line bg-white">
               <h2 id="info-title" className="border-b border-line px-5 py-4 text-base font-semibold text-ink">
                 Product Information
@@ -208,7 +206,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
                   ["Release Date", p.releaseDate],
                   ["Software Version", p.platform],
                   ["Last Update", p.lastUpdate],
-                  ["Category", categoryLabel(p.category)],
+                  ["Category", p.categoryLabel],
                 ].map(([k, v]) => (
                   <div key={k} className="grid grid-cols-2 gap-3">
                     <dt className="relative pr-3 text-ink after:absolute after:right-0 after:content-[':']">{k}</dt>

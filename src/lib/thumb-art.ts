@@ -1,14 +1,12 @@
-/**
- * Generates lightweight vector product thumbnails into /public/thumbs.
- * Rendering the artwork as <img> (instead of DOM text) keeps tiny decorative
- * copy out of Lighthouse's "legible font sizes" audit and costs ~3 KB per card.
- *
- * Runs automatically via the `predev` / `prebuild` npm scripts.
- */
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import "server-only";
 import * as lucide from "lucide-static";
-import { products, type Product, type ThumbIcon } from "../src/data/products.ts";
+import type { Product, ThumbIcon } from "@/data/products";
+
+/**
+ * Draws a product's cover from its colours, icon, tagline and chips, for products without a photo.
+ * Showing the artwork as <img> (instead of DOM text) keeps tiny decorative copy out of
+ * Lighthouse's "legible font sizes" audit and costs ~3 KB per card.
+ */
 
 const iconMap: Record<ThumbIcon, keyof typeof lucide> = {
   cart: "ShoppingCart",
@@ -38,10 +36,11 @@ const W = 680;
 const H = 340;
 const FONT = "Inter, 'Segoe UI', Roboto, Arial, sans-serif";
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const colour = (s: string, fallback: string) => (/^#[0-9a-f]{3,8}$/i.test(s) ? s : fallback);
 
 const iconInner = (name: ThumbIcon) => {
-  const svg = lucide[iconMap[name]] as string;
+  const svg = lucide[iconMap[name] ?? "Leaf"] as string;
   return svg.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
 };
 
@@ -89,7 +88,9 @@ function phone(x: number, y: number, rot: number, p: Product, variant: number) {
   </g>`;
 }
 
-function render(p: Product) {
+function render(product: Product) {
+  const { from, to, ink: theme } = product.theme;
+  const p = { ...product, theme: { from: colour(from, "#1e7a16").toLowerCase(), to: colour(to, "#3fa51f").toLowerCase(), ink: theme } };
   const light = p.theme.ink === "light";
   const ink = light ? "#ffffff" : "#0f172a";
   const sub = light ? "rgba(255,255,255,.88)" : "#334155";
@@ -156,7 +157,4 @@ function render(p: Product) {
 </svg>`;
 }
 
-const out = join(import.meta.dirname, "..", "public", "thumbs");
-mkdirSync(out, { recursive: true });
-for (const p of products) writeFileSync(join(out, `${p.slug}.svg`), render(p).replace(/\n\s*/g, ""));
-console.log(`✓ Generated ${products.length} product thumbnails`);
+export const renderThumb = (p: Product) => render(p).replace(/\n\s*/g, "");

@@ -4,17 +4,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CircleHelp, Check, ShoppingCart } from "lucide-react";
-import { plans } from "@/data/installation";
+import type { Shop } from "@/lib/pricing";
 import { formatPrice } from "@/lib/site";
 import { Price } from "./Price";
 import { useStore } from "./store/StoreProvider";
 import { PENDING_KEY } from "./store/pending";
 
-type Props = { slug: string; name: string; title: string; image?: string; price: number; oldPrice?: number; extendedPrice: number };
+type Props = { slug: string; name: string; title: string; image?: string; price: number; oldPrice?: number; extendedPrice: number; plans: Shop["plans"] };
 
-export function PurchaseBox({ slug, name, title, image, price, oldPrice, extendedPrice }: Props) {
+export function PurchaseBox({ slug, name, title, image, price, oldPrice, extendedPrice, plans }: Props) {
   const router = useRouter();
-  const { ready, userName, addToCart, currency } = useStore();
+  const { ready, userName, addToCart, currency, usdRate } = useStore();
   const [license, setLicense] = useState<"regular" | "extended">("regular");
   const [plan, setPlan] = useState("none");
   const [added, setAdded] = useState<false | "added" | "exists">(false);
@@ -127,7 +127,7 @@ export function PurchaseBox({ slug, name, title, image, price, oldPrice, extende
             <option value="none">No Installation Service</option>
             {plans.map((p) => (
               <option key={p.key} value={p.key}>
-                {p.name} – {formatPrice(p.price, currency)}
+                {p.name} – {formatPrice(p.price, currency, usdRate)}
               </option>
             ))}
           </select>
@@ -172,7 +172,7 @@ export function PurchaseBox({ slug, name, title, image, price, oldPrice, extende
           </p>
         )}
         <p className="text-center text-sm leading-5 text-muted">
-          Secure Checkout processed via Card / UPI / Stripe / Razorpay
+          Secure checkout by Razorpay: UPI, cards and net banking
         </p>
       </div>
     </div>

@@ -1,10 +1,14 @@
+export const DEFAULT_SITE_URL = "https://marketplace-bitsofwellness.vercel.app";
+
 export const site = {
   name: "BitesOfWellness",
   legalName: "BitesOfWellness",
-  url: (process.env.NEXT_PUBLIC_SITE_URL || "https://www.bitesofwellness.in").replace(/\/$/, ""),
+  url: (process.env.NEXT_PUBLIC_SITE_URL || DEFAULT_SITE_URL).replace(/\/$/, ""),
   title: "BitesOfWellness – Ready-Made Health, Food & Wellness App Source Code & Product Kits",
   description:
     "Buy ready-made food delivery, diet planner, fitness and wellness app source code with admin panels, plus ready-to-launch product kits and expert installation. Launch your health business faster.",
+  // Contact details, social links, GST and the dollar rate are set in the admin (Settings → Marketplace).
+  // These are used only until the admin is connected.
   email: "support@bitesofwellness.in",
   phone: "+91 8866993323",
   whatsapp: "918866993323",
@@ -24,19 +28,19 @@ export const site = {
   ],
 } as const;
 
-/** Replace with your real profile URLs. */
 export const social = [
   { key: "facebook", label: "Facebook", href: "https://www.facebook.com/bitesofwellness" },
   { key: "instagram", label: "Instagram", href: "https://www.instagram.com/bitesofwellness" },
   { key: "x", label: "X (Twitter)", href: "https://x.com/bitesofwellness" },
   { key: "youtube", label: "YouTube", href: "https://www.youtube.com/@bitesofwellness" },
   { key: "pinterest", label: "Pinterest", href: "https://www.pinterest.com/bitesofwellness" },
-  { key: "whatsapp", label: "WhatsApp", href: "https://wa.me/919876543210" },
+  { key: "whatsapp", label: "WhatsApp", href: "https://wa.me/918866993323" },
 ] as const;
 
 export type Currency = "INR" | "USD";
-/** INR per 1 USD used for display conversion. Update periodically (or fetch from an FX API). */
+/** INR per 1 USD for display, and GST, until the admin is connected. */
 export const USD_RATE = 84;
+export const GST_PERCENT = 18;
 
 export const currencies: { code: Currency; label: string }[] = [
   { code: "USD", label: "USD - $" },
@@ -44,9 +48,9 @@ export const currencies: { code: Currency; label: string }[] = [
 ];
 
 /** Format an INR amount in the chosen display currency. */
-export const formatPrice = (amountInr: number, currency: Currency) => {
+export const formatPrice = (amountInr: number, currency: Currency, usdRate: number) => {
   if (currency === "USD") {
-    const usd = amountInr / USD_RATE;
+    const usd = amountInr / usdRate;
     return "$" + usd.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   }
   return inr(amountInr);
@@ -100,4 +104,4 @@ export const inr = (n: number) => {
   return `₹${rest},${last3}`;
 };
 
-export const absUrl = (path = "/") => `${site.url}${path === "/" ? "" : path}`;
+export const absUrl = (path = "/") => /^https?:/.test(path) ? path : `${site.url}${path === "/" ? "" : path}`;

@@ -19,14 +19,14 @@ import {
 import { PageHeader } from "@/components/PageHeader";
 import { CenterHeading } from "@/components/SectionHeading";
 import { JsonLd } from "@/components/JsonLd";
-import { planFeatures, plans } from "@/data/installation";
+import { getCatalog, planFeatures } from "@/lib/catalog";
 import { absUrl, site } from "@/lib/site";
 import { Price } from "@/components/Price";
 
 export const metadata: Metadata = {
   title: "Installation Pricing Plans – Expert App & Server Setup",
   description:
-    "Let our experts install your food, fitness or wellness app: VPS setup, database, SSL, Firebase, push notifications and Play Store / App Store publishing. Plans from ₹21,999.",
+    "Let our experts install your food, fitness or wellness app: VPS setup, database, SSL, Firebase, push notifications and Play Store / App Store publishing.",
   alternates: { canonical: "/installation" },
   openGraph: { url: "/installation" },
 };
@@ -42,7 +42,8 @@ const benefits = [
 
 const needs = ["App Logo / Icon", "Advertisement ID", "Firebase Owner Access", "Server Access", "Play Console Access", "Apple Connect"];
 
-export default function InstallationPage() {
+export default async function InstallationPage() {
+  const { plans, contact } = await getCatalog();
   const serviceLd = {
     "@context": "https://schema.org",
     "@type": "Service",
@@ -81,9 +82,7 @@ export default function InstallationPage() {
                 {plans.map((p) => (
                   <th key={p.key} scope="col" className="border-r border-line p-4 align-top font-normal last:border-r-0">
                     <span className="block text-base font-semibold text-brand-600">{p.name}</span>
-                    <s className="mt-5 block text-sm text-muted">
-                      <Price inr={p.oldPrice} />
-                    </s>
+                    <s className="mt-5 block min-h-5 text-sm text-muted">{p.oldPrice > p.price && <Price inr={p.oldPrice} />}</s>
                     <Price inr={p.price} className="block text-2xl font-semibold text-ink" />
                     <span className="mt-3 block min-h-10 text-xs leading-5 text-body">{p.note}</span>
                     <Link
@@ -97,7 +96,7 @@ export default function InstallationPage() {
               </tr>
             </thead>
             <tbody>
-              {planFeatures.map((f) => (
+              {planFeatures(plans).map((f) => (
                 <tr key={f.label} className="border-t border-line">
                   <th scope="row" className="border-r border-line p-4 text-[13px] font-semibold text-ink">
                     {f.label}
@@ -206,8 +205,8 @@ export default function InstallationPage() {
               </span>
               <p className="flex flex-col">
                 <span className="text-sm text-gray-300">Email Support</span>
-                <a href={`mailto:${site.email}`} className="text-lg font-semibold break-all text-white hover:underline">
-                  {site.email}
+                <a href={`mailto:${contact.email}`} className="text-lg font-semibold break-all text-white hover:underline">
+                  {contact.email}
                 </a>
               </p>
             </div>

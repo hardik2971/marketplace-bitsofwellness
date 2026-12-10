@@ -1,31 +1,32 @@
 import { NextResponse } from "next/server";
+import { admin } from "@/lib/admin-api";
+import { adminError, badJson, fail, readJson } from "@/lib/http";
+import { EMAIL_RE } from "@/lib/validation";
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
+/** Sends the message to the admin, under Website → Contact Messages. */
 export async function POST(req: Request) {
-  let body: Record<string, unknown>;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ ok: false, error: "Invalid request." }, { status: 400 });
-  }
-
+  const body = await readJson(req);
+  if (!body) return badJson();
   const str = (k: string, max = 200) => (typeof body[k] === "string" ? (body[k] as string).trim().slice(0, max) : "");
-  const data = {
-    inquiry: str("inquiry"),
-    name: str("name"),
-    email: str("email"),
-    country: str("country", 6),
-    phone: str("phone", 20),
-    message: str("message", 3000),
-  };
-
-  if (!data.inquiry || data.name.length < 2 || !EMAIL_RE.test(data.email) || data.phone.replace(/\D/g, "").length < 6) {
-    return NextResponse.json({ ok: false, error: "Please fill in all required fields correctly." }, { status: 422 });
+  const inquiry = str("inquiry", 100);
+  const name = str("name", 100);
+  const email = str("email", 190);
+  const digits = str("phone", 20).replace(/\D/g, "").slice(0, 15);
+  if (!inquiry || name.length < 2 || !EMAIL_RE.test(email) || digits.length < 6) {
+    return fail(422, "Please fill in all required fields correctly.");
   }
-
-  // TODO: forward to your email/CRM provider (e.g. Resend, SendGrid, HubSpot).
-  console.info("[contact] new inquiry", { inquiry: data.inquiry, email: data.email });
-
-  return NextResponse.json({ ok: true });
+  const code = /^\+\d{1,4}$/.test(str("country")) ? str("country") : "";
+  const message = str("message", 2900);
+  const r = await admin("/contact", {
+    method: "POST",
+    body: {
+      name,
+      email,
+      phone: `${code} ${digits}`.trim(),
+      subject: inquiry,
+      message: message.length >= 5 ? message : `${inquiry}${message ? `: ${message}` : " (no details given)"}`,
+      source: "MARKETPLACE",
+    },
+  });
+  return r.ok ? NextResponse.json({ ok: true }) : adminError(r);
 }

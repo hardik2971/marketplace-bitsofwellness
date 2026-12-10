@@ -5,20 +5,20 @@ import Link from "next/link";
 import { ArrowRight, LoaderCircle, ShieldCheck, ShoppingCart, Trash2 } from "lucide-react";
 import { useStore } from "@/components/store/StoreProvider";
 import { OrderSummary } from "./OrderSummary";
-import { priceLine, totals } from "@/lib/pricing";
+import { priceLine, totals, type Shop } from "@/lib/pricing";
 import { Price } from "@/components/Price";
 
-export function useCartLines() {
+export function useCartLines(shop: Shop) {
   const { cart } = useStore();
   const lines = cart
-    .map((item) => ({ item, line: priceLine(item.slug, item.license, item.plan) }))
+    .map((item) => ({ item, line: priceLine(shop, item.slug, item.license, item.plan) }))
     .filter((x): x is { item: (typeof cart)[number]; line: NonNullable<ReturnType<typeof priceLine>> } => !!x.line);
-  return { lines, ...totals(lines.reduce((s, x) => s + x.line.total, 0)) };
+  return { lines, ...totals(lines.reduce((s, x) => s + x.line.total, 0), shop.gstPercent) };
 }
 
-export function CartView() {
+export function CartView({ shop }: { shop: Shop }) {
   const { ready, removeFromCart } = useStore();
-  const { lines, subtotal, tax, total } = useCartLines();
+  const { lines, subtotal, tax, total } = useCartLines(shop);
 
   if (!ready) {
     return (
@@ -100,7 +100,7 @@ export function CartView() {
       </section>
 
       <div className="space-y-4 lg:sticky lg:top-24">
-        <OrderSummary subtotal={subtotal} tax={tax} total={total}>
+        <OrderSummary gstPercent={shop.gstPercent} subtotal={subtotal} tax={tax} total={total}>
           <Link href="/checkout" prefetch={false} className="btn-dark mt-5 w-full py-3 text-base">
             Proceed to Checkout <ArrowRight aria-hidden="true" className="size-5" />
           </Link>
@@ -109,7 +109,7 @@ export function CartView() {
           </Link>
         </OrderSummary>
         <p className="flex items-center gap-2 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-800">
-          <ShieldCheck aria-hidden="true" className="size-5 shrink-0" /> Secure checkout · Instant download after payment
+          <ShieldCheck aria-hidden="true" className="size-5 shrink-0" /> Secure checkout by Razorpay
         </p>
       </div>
     </div>

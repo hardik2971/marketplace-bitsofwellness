@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/PageHeader";
 import { CheckoutForm } from "@/components/checkout/CheckoutForm";
+import { getCatalog } from "@/lib/catalog";
+import { shopOf } from "@/lib/pricing";
 
 export const metadata: Metadata = {
   title: "Checkout",
   robots: { index: false, follow: false },
 };
 
-export default function CheckoutPage() {
+export default async function CheckoutPage() {
+  const shop = shopOf(await getCatalog());
   return (
     <>
       <PageHeader
@@ -17,11 +20,11 @@ export default function CheckoutPage() {
           { href: "/checkout", label: "Checkout" },
         ]}
         title="Secure Checkout"
-        description="Enter your billing details and choose a payment method to complete your purchase."
+        description="Enter your billing details, then pay securely with Razorpay."
       />
       <div className="bg-soft">
         <div className="container-x py-10">
-          <CheckoutForm />
+          <CheckoutForm shop={shop} />
         </div>
       </div>
     </>

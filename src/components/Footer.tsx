@@ -3,7 +3,8 @@ import { Copyright, Heart } from "lucide-react";
 import { siFacebook, siInstagram, siPinterest, siWhatsapp, siX, siYoutube } from "simple-icons";
 import { Logo } from "./Logo";
 import { CurrencySwitcher } from "./CurrencySwitcher";
-import { footerNav, site, social } from "@/lib/site";
+import type { Catalog } from "@/lib/catalog";
+import { footerNav, site } from "@/lib/site";
 
 const icons = {
   facebook: siFacebook,
@@ -14,7 +15,7 @@ const icons = {
   whatsapp: siWhatsapp,
 } as const;
 
-export function Footer() {
+export function Footer({ social }: { social: Catalog["social"] }) {
   return (
     <footer className="cv-auto border-t border-brand-100 bg-white">
       <div className="container-x grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr] lg:gap-8 lg:py-20">
