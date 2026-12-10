@@ -20,7 +20,7 @@ export default async function CheckoutPage() {
           { href: "/checkout", label: "Checkout" },
         ]}
         title="Secure Checkout"
-        description="Enter your billing details, then pay securely with Razorpay."
+        description="Enter your delivery address, then pay securely with Razorpay."
       />
       <div className="bg-soft">
         <div className="container-x py-10">

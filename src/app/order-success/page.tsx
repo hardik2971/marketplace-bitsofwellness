@@ -34,7 +34,7 @@ export default async function OrderSuccessPage({ searchParams }: PageProps<"/ord
           <p className="mt-3 text-base leading-7 text-body">
             {paid ? (
               <>
-                We&apos;ve received your payment. Your downloads and invoice are below, and always in{" "}
+                We&apos;ve received your payment. You can follow the delivery and download your invoice below, or any time in{" "}
                 <strong className="font-semibold text-ink">My Account</strong>.
               </>
             ) : unpaid ? (

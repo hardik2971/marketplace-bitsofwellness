@@ -6,9 +6,9 @@ import { ContactForm } from "@/components/ContactForm";
 import { getCatalog } from "@/lib/catalog";
 
 export const metadata: Metadata = {
-  title: "Contact Support – Talk to Our App Experts",
+  title: "Contact Us",
   description:
-    "Questions about a health, food or wellness app script, customization, installation or server setup? Contact the BitesOfWellness experts – we reply within 1-2 business days.",
+    "Questions about a Herbalife product, a kit, your order or delivery? Contact BitesOfWellness by form, email or WhatsApp.",
   alternates: { canonical: "/contact-us" },
   openGraph: { url: "/contact-us" },
 };
@@ -22,15 +22,15 @@ export default async function ContactPage() {
           { href: "/", label: "Home" },
           { href: "/contact-us", label: "Contact Us" },
         ]}
-        title="Contact Support"
-        description="Have a question or need assistance? Reach out to our dedicated support team."
+        title="Contact Us"
+        description="Questions about a product, a kit or your order? We're happy to help."
       />
 
       <section aria-labelledby="experts-title" className="container-x py-16 lg:py-20">
         <CenterHeading
           id="experts-title"
-          title="Contact Our Experts"
-          description="Whether it is about a script package, customization request, or server setup, drop us your details, and we will get back to you within 1-2 Business Days"
+          title="Send Us a Message"
+          description="Tell us what you need and we will get back to you within 1-2 business days."
         />
         <ContactForm />
 

@@ -2,29 +2,19 @@ import "server-only";
 import { admin } from "./admin-api";
 import { sessionToken } from "./auth";
 
-export type OrderItem = {
-  slug: string;
-  name: string;
-  license: "regular" | "extended";
-  plan: string;
-  planName: string;
-  licensePrice: number;
-  planPrice: number;
-  total: number;
-  /** Only on paid orders, once the files' link is set in the admin. */
-  downloadUrl: string | null;
-};
+export type OrderItem = { productId: number; slug: string; name: string; qty: number; price: number; total: number };
 
 export type Order = {
   id: string;
   items: OrderItem[];
   subtotal: number;
-  gstPercent: number;
-  tax: number;
+  delivery: number;
   total: number;
   paymentStatus: "PENDING" | "PAID" | "REFUNDED";
-  status: "NEW" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
-  email: string;
+  status: "NEW" | "PACKED" | "SHIPPED" | "DELIVERED" | "CANCELLED";
+  name: string;
+  phone: string;
+  address: string;
   customerNote: string;
   invoiceUrl: string | null;
   createdAt: string;

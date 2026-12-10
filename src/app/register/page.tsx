@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
-import { BadgeCheck, Download, Headset } from "lucide-react";
+import { FileText, Headset, Truck } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { RegisterForm } from "@/components/RegisterForm";
 
 export const metadata: Metadata = {
   title: "Create Account",
-  description: "Create your free BitesOfWellness account to buy app source code, manage licences and download updates.",
+  description: "Create your free BitesOfWellness account to buy Herbalife products and kits and follow your orders.",
   alternates: { canonical: "/register" },
   robots: { index: true, follow: true },
 };
 
 const perks = [
-  { Icon: Download, text: "Instant access to downloads & lifetime updates" },
-  { Icon: BadgeCheck, text: "Manage licences and invoices in one place" },
-  { Icon: Headset, text: "Priority support from our product team" },
+  { Icon: Truck, text: "Follow your orders from packing to delivery" },
+  { Icon: FileText, text: "All your invoices in one place" },
+  { Icon: Headset, text: "Help on WhatsApp and email when you need it" },
 ];
 
 export default function RegisterPage() {
@@ -22,9 +22,9 @@ export default function RegisterPage() {
       <div className="container-x grid items-start gap-8 lg:grid-cols-[1fr_560px] lg:gap-12">
         <div className="hidden pt-10 lg:block">
           <Logo className="h-16 w-auto" />
-          <p className="mt-8 text-3xl leading-tight font-semibold text-ink">Launch your health &amp; food business faster</p>
+          <p className="mt-8 text-3xl leading-tight font-semibold text-ink">Herbalife Nutrition, delivered to your door</p>
           <p className="mt-4 max-w-md text-base leading-7 text-body">
-            Create an account to purchase ready-made apps, product kits and installation plans.
+            Create an account to buy Herbalife products and kits.
           </p>
           <ul className="mt-8 space-y-4">
             {perks.map(({ Icon, text }) => (

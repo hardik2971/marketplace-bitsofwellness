@@ -2,41 +2,31 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { PENDING_KEY } from "./pending";
-import type { Currency } from "@/lib/site";
+import { MAX_QTY } from "@/lib/pricing";
 
 export type Consent = "accepted" | "declined" | null;
 
-export type CartItem = {
-  /** slug + license + plan – adding the same combination twice is a no-op (digital licence). */
-  id: string;
-  slug: string;
-  name: string;
-  image?: string;
-  license: "regular" | "extended";
-  plan: string;
-};
+export type CartItem = { id: number; qty: number };
 
 type Store = {
-  /** Rupees per US dollar, and the WhatsApp number, from the admin's settings. */
-  usdRate: number;
+  /** From the admin's settings. */
   whatsapp: string;
   ready: boolean;
   userName: string | null;
   cart: CartItem[];
-  addToCart: (item: Omit<CartItem, "id">) => "added" | "exists";
-  removeFromCart: (id: string) => void;
+  /** Adds to what is already in the cart. */
+  addToCart: (id: number, qty: number) => void;
+  setQty: (id: number, qty: number) => void;
+  removeFromCart: (id: number) => void;
   clearCart: () => void;
   onLogin: (firstName: string) => void;
   logout: () => Promise<void>;
-  currency: Currency;
-  setCurrency: (c: Currency) => void;
   consent: Consent;
   setConsent: (c: Exclude<Consent, null>) => void;
 };
 
 const Ctx = createContext<Store | null>(null);
-const CART_KEY = "bow_cart";
-const CURRENCY_KEY = "bow_currency";
+const CART_KEY = "bow_shop_cart";
 const CONSENT_KEY = "bow_cookie_consent";
 
 const getLS = (k: string) => {
@@ -59,11 +49,16 @@ const readNameCookie = () => {
   return m ? decodeURIComponent(decodeURIComponent(m[1])) : null;
 };
 
+const valid = (i: unknown): i is CartItem => {
+  const { id, qty } = (i ?? {}) as Partial<CartItem>;
+  return Number.isInteger(id) && Number.isInteger(qty) && qty! >= 1 && qty! <= MAX_QTY;
+};
+
 const safeLoad = (): CartItem[] => {
   try {
     const raw = localStorage.getItem(CART_KEY);
-    const parsed = raw ? (JSON.parse(raw) as CartItem[]) : [];
-    return Array.isArray(parsed) ? parsed.filter((i) => i && typeof i.slug === "string") : [];
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter(valid) : [];
   } catch {
     return [];
   }
@@ -77,18 +72,16 @@ const safeSave = (items: CartItem[]) => {
   }
 };
 
-export function StoreProvider({ usdRate, whatsapp, children }: { usdRate: number; whatsapp: string; children: React.ReactNode }) {
+export function StoreProvider({ whatsapp, children }: { whatsapp: string; children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [userName, setUserName] = useState<string | null>(null);
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [currency, setCurrencyState] = useState<Currency>("INR");
   const [consent, setConsentState] = useState<Consent>(null);
 
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect -- hydrate client-only state (cookie + localStorage) */
     setUserName(readNameCookie());
     setCart(safeLoad());
-    if (getLS(CURRENCY_KEY) === "USD") setCurrencyState("USD");
     const c = getLS(CONSENT_KEY);
     if (c) {
       try {
@@ -114,16 +107,19 @@ export function StoreProvider({ usdRate, whatsapp, children }: { usdRate: number
   }, []);
 
   const addToCart = useCallback(
-    (item: Omit<CartItem, "id">) => {
-      const id = `${item.slug}|${item.license}|${item.plan}`;
-      const exists = safeLoad().some((i) => i.id === id);
-      if (!exists) update((prev) => [...prev.filter((i) => i.id !== id), { ...item, id }]);
-      return exists ? "exists" : "added";
-    },
+    (id: number, qty: number) =>
+      update((prev) =>
+        prev.some((i) => i.id === id)
+          ? prev.map((i) => (i.id === id ? { id, qty: Math.min(MAX_QTY, i.qty + qty) } : i))
+          : [...prev, { id, qty }],
+      ),
     [update],
   );
-
-  const removeFromCart = useCallback((id: string) => update((prev) => prev.filter((i) => i.id !== id)), [update]);
+  const setQty = useCallback(
+    (id: number, qty: number) => update((prev) => prev.map((i) => (i.id === id ? { id, qty: Math.min(MAX_QTY, Math.max(1, qty)) } : i))),
+    [update],
+  );
+  const removeFromCart = useCallback((id: number) => update((prev) => prev.filter((i) => i.id !== id)), [update]);
   const clearCart = useCallback(() => update(() => []), [update]);
   const onLogin = useCallback(
     (firstName: string) => {
@@ -133,8 +129,8 @@ export function StoreProvider({ usdRate, whatsapp, children }: { usdRate: number
         const raw = sessionStorage.getItem(PENDING_KEY);
         sessionStorage.removeItem(PENDING_KEY);
         if (raw) {
-          const item = JSON.parse(raw) as Omit<CartItem, "id">;
-          if (item && typeof item.slug === "string") addToCart(item);
+          const item: unknown = JSON.parse(raw);
+          if (valid(item)) addToCart(item.id, item.qty);
         }
       } catch {
         /* ignore */
@@ -149,11 +145,6 @@ export function StoreProvider({ usdRate, whatsapp, children }: { usdRate: number
     update(() => []);
   }, [update]);
 
-  const setCurrency = useCallback((c: Currency) => {
-    setCurrencyState(c);
-    setLS(CURRENCY_KEY, c);
-  }, []);
-
   const setConsent = useCallback((c: Exclude<Consent, null>) => {
     setConsentState(c);
     setLS(CONSENT_KEY, JSON.stringify({ value: c, at: new Date().toISOString() }));
@@ -162,8 +153,8 @@ export function StoreProvider({ usdRate, whatsapp, children }: { usdRate: number
   }, []);
 
   const value = useMemo(
-    () => ({ usdRate, whatsapp, ready, userName, cart, addToCart, removeFromCart, clearCart, onLogin, logout, currency, setCurrency, consent, setConsent }),
-    [usdRate, whatsapp, ready, userName, cart, addToCart, removeFromCart, clearCart, onLogin, logout, currency, setCurrency, consent, setConsent],
+    () => ({ whatsapp, ready, userName, cart, addToCart, setQty, removeFromCart, clearCart, onLogin, logout, consent, setConsent }),
+    [whatsapp, ready, userName, cart, addToCart, setQty, removeFromCart, clearCart, onLogin, logout, consent, setConsent],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

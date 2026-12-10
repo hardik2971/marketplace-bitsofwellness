@@ -33,6 +33,7 @@ export function Header() {
   const pathname = usePathname();
   const router = useRouter();
   const { userName, cart, logout } = useStore();
+  const count = cart.reduce((n, i) => n + i.qty, 0);
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -94,7 +95,7 @@ export function Header() {
             ))}
           </ul>
           <span aria-hidden="true" className="mx-4 h-12 w-px bg-line lg:mx-6" />
-          <CartLink count={cart.length} />
+          <CartLink count={count} />
           {userName ? (
             <div ref={menuRef} className="relative ml-2">
               <button
@@ -140,7 +141,7 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-2 md:hidden">
-          <CartLink count={cart.length} />
+          <CartLink count={count} />
           <button
             type="button"
             className="inline-flex size-11 items-center justify-center rounded-lg border border-line text-ink"

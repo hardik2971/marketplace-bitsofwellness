@@ -1,24 +1,27 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, LoaderCircle, ShieldCheck, ShoppingCart, Trash2 } from "lucide-react";
+import { ArrowRight, LoaderCircle, ShieldCheck, ShoppingCart, Trash2, Truck } from "lucide-react";
+import { ProductImage } from "@/components/ProductImage";
+import { QtyPicker } from "@/components/QtyPicker";
 import { useStore } from "@/components/store/StoreProvider";
+import { totals, type Shop } from "@/lib/pricing";
+import { inr } from "@/lib/site";
 import { OrderSummary } from "./OrderSummary";
-import { priceLine, totals, type Shop } from "@/lib/pricing";
-import { Price } from "@/components/Price";
 
+/** The cart with today's prices. Products no longer on sale are left out. */
 export function useCartLines(shop: Shop) {
   const { cart } = useStore();
-  const lines = cart
-    .map((item) => ({ item, line: priceLine(shop, item.slug, item.license, item.plan) }))
-    .filter((x): x is { item: (typeof cart)[number]; line: NonNullable<ReturnType<typeof priceLine>> } => !!x.line);
-  return { lines, ...totals(lines.reduce((s, x) => s + x.line.total, 0), shop.gstPercent) };
+  const lines = cart.flatMap(({ id, qty }) => {
+    const product = shop.products.find((p) => p.id === id);
+    return product ? [{ product, qty, total: product.price * qty }] : [];
+  });
+  return { lines, ...totals(lines.reduce((s, x) => s + x.total, 0), shop.delivery) };
 }
 
 export function CartView({ shop }: { shop: Shop }) {
-  const { ready, removeFromCart } = useStore();
-  const { lines, subtotal, tax, total } = useCartLines(shop);
+  const { ready, removeFromCart, setQty } = useStore();
+  const { lines, subtotal, delivery, total } = useCartLines(shop);
 
   if (!ready) {
     return (
@@ -33,7 +36,7 @@ export function CartView({ shop }: { shop: Shop }) {
       <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-16 text-center">
         <ShoppingCart aria-hidden="true" className="mx-auto size-12 text-brand-600" strokeWidth={1.5} />
         <p className="mt-4 text-xl font-semibold text-ink">Your cart is empty</p>
-        <p className="mt-2 text-body">Browse our ready-made apps and product kits to get started.</p>
+        <p className="mt-2 text-body">Browse our Herbalife products and kits to get started.</p>
         <Link href="/products" className="btn-primary mt-6">
           Browse Products <ArrowRight aria-hidden="true" className="size-4" />
         </Link>
@@ -45,53 +48,32 @@ export function CartView({ shop }: { shop: Shop }) {
     <div className="grid gap-6 lg:grid-cols-[1fr_380px] lg:items-start">
       <section aria-labelledby="cart-items" className="rounded-2xl border border-line bg-white">
         <h2 id="cart-items" className="border-b border-line px-5 py-4 text-lg font-semibold text-ink">
-          {lines.length} item{lines.length > 1 ? "s" : ""} in your cart
+          {lines.length} product{lines.length > 1 ? "s" : ""} in your cart
         </h2>
         <ul className="divide-y divide-line">
-          {lines.map(({ item, line }) => (
-            <li key={item.id} className="flex gap-4 p-5">
-              <div className="relative hidden aspect-[16/9] w-36 shrink-0 overflow-hidden rounded-lg bg-gray-100 sm:block">
-                <Image
-                  src={line.product.image ?? `/thumbs/${line.product.slug}.svg`}
-                  alt=""
-                  fill
-                  quality={60}
-                  sizes="144px"
-                  className="object-cover"
-                />
+          {lines.map(({ product: p, qty, total: lineTotal }) => (
+            <li key={p.id} className="flex gap-4 p-5">
+              <div className="relative size-20 shrink-0 overflow-hidden rounded-lg border border-line bg-white sm:size-28">
+                <ProductImage src={p.image} alt="" sizes="112px" />
               </div>
               <div className="min-w-0 flex-1">
-                <Link href={`/products/${line.product.slug}`} className="line-clamp-2 font-semibold text-ink hover:text-brand-600">
-                  {line.product.title}
+                <Link href={`/products/${p.slug}`} className="font-semibold text-ink hover:text-brand-600">
+                  {p.name}
                 </Link>
-                <dl className="mt-2 space-y-1 text-sm">
-                  <div className="flex justify-between gap-3">
-                    <dt className="text-body">{item.license === "extended" ? "Extended License" : "Regular License"}</dt>
-                    <dd className="text-ink">
-                      <Price inr={line.licensePrice} />
-                    </dd>
+                <p className="mt-1 text-sm text-body">{inr(p.price)} each</p>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-4">
+                    <QtyPicker qty={qty} name={p.name} onChange={(n) => setQty(p.id, n)} />
+                    <button
+                      type="button"
+                      onClick={() => removeFromCart(p.id)}
+                      className="inline-flex items-center gap-1.5 rounded-md py-1 text-sm font-medium text-red-700 hover:underline"
+                    >
+                      <Trash2 aria-hidden="true" className="size-4" /> Remove
+                      <span className="sr-only"> {p.name}</span>
+                    </button>
                   </div>
-                  {line.plan && (
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-body">{line.plan.name} Installation</dt>
-                      <dd className="text-ink">
-                        <Price inr={line.planPrice} />
-                      </dd>
-                    </div>
-                  )}
-                </dl>
-                <div className="mt-3 flex items-center justify-between gap-3">
-                  <button
-                    type="button"
-                    onClick={() => removeFromCart(item.id)}
-                    className="inline-flex items-center gap-1.5 rounded-md py-1 text-sm font-medium text-red-700 hover:underline"
-                  >
-                    <Trash2 aria-hidden="true" className="size-4" /> Remove
-                    <span className="sr-only"> {line.product.name}</span>
-                  </button>
-                  <p className="text-lg font-semibold text-ink">
-                    <Price inr={line.total} />
-                  </p>
+                  <p className="text-lg font-semibold text-ink">{inr(lineTotal)}</p>
                 </div>
               </div>
             </li>
@@ -100,7 +82,13 @@ export function CartView({ shop }: { shop: Shop }) {
       </section>
 
       <div className="space-y-4 lg:sticky lg:top-24">
-        <OrderSummary gstPercent={shop.gstPercent} subtotal={subtotal} tax={tax} total={total}>
+        <OrderSummary subtotal={subtotal} delivery={delivery} total={total}>
+          {delivery > 0 && (
+            <p className="mt-3 flex items-start gap-2 text-sm text-body">
+              <Truck aria-hidden="true" className="size-5 shrink-0 text-brand-600" />
+              Add {inr(shop.delivery.freeAbove - subtotal)} more for free delivery.
+            </p>
+          )}
           <Link href="/checkout" prefetch={false} className="btn-dark mt-5 w-full py-3 text-base">
             Proceed to Checkout <ArrowRight aria-hidden="true" className="size-5" />
           </Link>

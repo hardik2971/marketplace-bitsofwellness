@@ -19,7 +19,7 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
     qualities: [60, 75],
     minimumCacheTTL: 60 * 60 * 24 * 30,
-    // Cover photos uploaded in the admin.
+    // Product photos uploaded in the admin.
     remotePatterns: [
       { protocol: "https", hostname: "*.public.blob.vercel-storage.com", pathname: "/**" },
       { protocol: "https", hostname: "bitsofwellness-admin.vercel.app", pathname: "/uploads/**" },
@@ -32,9 +32,11 @@ const nextConfig: NextConfig = {
         source: "/:all*(png|jpg|jpeg|webp|avif|svg|ico)",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
-      // Drawn from the live catalogue, so it can change.
-      { source: "/thumbs/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=300, s-maxage=300, stale-while-revalidate=86400" }] },
     ];
+  },
+  // Pages from when this site sold app source code.
+  async redirects() {
+    return ["/installation", "/documentation", "/blogs", "/exclusive-license", "/license-terms"].map((source) => ({ source, destination: "/", permanent: false }));
   },
 };
 

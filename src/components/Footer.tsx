@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Copyright, Heart } from "lucide-react";
 import { siFacebook, siInstagram, siPinterest, siWhatsapp, siX, siYoutube } from "simple-icons";
 import { Logo } from "./Logo";
-import { CurrencySwitcher } from "./CurrencySwitcher";
 import type { Catalog } from "@/lib/catalog";
 import { footerNav, site } from "@/lib/site";
 
@@ -22,8 +21,8 @@ export function Footer({ social }: { social: Catalog["social"] }) {
         <div className="max-w-md">
           <Logo className="h-14 w-auto" />
           <p className="mt-6 text-base leading-7 text-muted">
-            {site.name} is a creative and dedicated team of developers with expertise in health, food and wellness app
-            development, committed to delivering high-quality solutions to clients worldwide.
+            Herbalife Nutrition shakes, protein, energy drinks and ready-made kits, ordered online and delivered to your home in
+            India.
           </p>
           <p className="mt-6 text-sm font-semibold tracking-wide text-ink uppercase">Follow us</p>
           <ul className="mt-3 flex flex-wrap gap-2.5">
@@ -53,7 +52,8 @@ export function Footer({ social }: { social: Catalog["social"] }) {
             <ul className="mt-5 space-y-1">
               {col.links.map((l) => (
                 <li key={l.href}>
-                  <Link href={l.href} className="inline-block py-1.5 text-base text-body hover:text-brand-600">
+                  {/* Login-only pages: prefetched as a guest, the browser would remember the redirect to /login after logging in. */}
+                  <Link href={l.href} prefetch={["/cart", "/account"].includes(l.href) ? false : undefined} className="inline-block py-1.5 text-base text-body hover:text-brand-600">
                     {l.label}
                   </Link>
                 </li>
@@ -63,7 +63,6 @@ export function Footer({ social }: { social: Catalog["social"] }) {
         ))}
       </div>
       <div className="border-t border-line">
-        {/* Right padding keeps the currency switcher clear of the floating WhatsApp / back-to-top buttons */}
         <div className="container-x flex flex-col items-start justify-between gap-3 py-5 text-base text-ink sm:flex-row sm:items-center sm:pr-24">
 
           <p className="flex flex-wrap items-center gap-1.5">
@@ -73,7 +72,7 @@ export function Footer({ social }: { social: Catalog["social"] }) {
               {site.name}.
             </Link>
           </p>
-          <CurrencySwitcher />
+          <p className="text-sm text-muted">Herbalife and its product names are trademarks of Herbalife.</p>
         </div>
       </div>
     </footer>

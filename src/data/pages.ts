@@ -2,7 +2,7 @@ import type { Block } from "@/components/ContentPage";
 
 export type PageDef = { label: string; title: string; metaTitle: string; description: string; updated?: string; blocks: Block[] };
 
-const UPDATED = "28 September 2026";
+const UPDATED = "10 December 2026";
 
 export const infoPages = {
   "privacy-policy": {
@@ -14,20 +14,24 @@ export const infoPages = {
     blocks: [
       {
         heading: "Information We Collect",
-        body: ["We collect the information you provide when you contact us, create an account or make a purchase, such as your name, email address, phone number and billing details."],
-        list: ["Contact and account details", "Order and licence history", "Technical data such as browser type and pages visited"],
+        body: ["We collect the information you give us when you contact us, create an account or place an order."],
+        list: ["Your name, email address and phone number", "Your delivery address and order history", "Technical data such as browser type and pages visited"],
       },
       {
         heading: "How We Use Your Information",
-        body: ["We use your information to deliver products, provide support, process payments, send important product updates and improve our website. We never sell your personal data."],
+        body: ["We use it to deliver your orders, take payments, send invoices, answer your questions and improve our website. We never sell your personal data."],
+      },
+      {
+        heading: "Who We Share It With",
+        body: ["We share your name, phone number and address with the courier that delivers your order, and your payment details with our payment partner, Razorpay."],
       },
       {
         heading: "Payments",
-        body: ["Payments are processed by trusted third-party gateways. We do not store your full card details on our servers."],
+        body: ["Payments are taken on Razorpay's own page. We never see or store your card or bank details."],
       },
       {
         heading: "Your Rights",
-        body: ["You can request access to, correction of, or deletion of your personal data at any time by emailing support@bitesofwellness.in."],
+        body: ["You can ask to see, correct or delete your personal data at any time by emailing support@bitesofwellness.in."],
       },
     ],
   },
@@ -50,8 +54,7 @@ export const infoPages = {
         list: [
           "bow_session – keeps you securely logged in (HTTP-only, expires after 1 or 30 days)",
           "bow_uname – shows your first name in the header while you are logged in",
-          "bow_cart (local storage) – remembers the products in your cart",
-          "bow_currency (local storage) – remembers your USD / INR display preference",
+          "bow_shop_cart (local storage) – remembers the products in your cart",
           "bow_cookie_consent (local storage) – remembers your cookie choice",
         ],
       },
@@ -84,44 +87,29 @@ export const infoPages = {
     label: "Refund Policy",
     title: "Refund Policy",
     metaTitle: "Refund Policy",
-    description: "Understand when BitesOfWellness digital products and installation services are eligible for a refund.",
+    description: "How to cancel an order, and what to do if your BitesOfWellness order arrives damaged, wrong or incomplete.",
     updated: UPDATED,
     blocks: [
       {
-        heading: "Digital Products",
-        body: ["Because source code and product kits are delivered digitally and cannot be returned, all sales are final once the download link has been accessed, except in the cases listed below."],
-        list: ["The product is materially different from its description", "A critical bug cannot be fixed by our team within 14 days", "You were charged twice for the same order"],
+        heading: "Cancelling an Order",
+        body: ["You can cancel for a full refund any time before your order has been shipped. Contact us with your order number."],
       },
       {
-        heading: "Installation Services",
-        body: ["Installation fees are refundable in full before work begins. Once our team has started configuring your server, a partial refund may be offered based on the work completed."],
+        heading: "Damaged, Wrong or Missing Items",
+        body: ["Please check your parcel when it arrives. Contact us as soon as you can, with your order number and photos, if:"],
+        list: ["The pack is damaged or its seal is broken", "You received the wrong product", "Something is missing", "The product is past its expiry date"],
       },
       {
-        heading: "How to Request a Refund",
-        body: ["Email support@bitesofwellness.in with your order ID and a description of the issue. We respond to every request within 2 business days."],
-      },
-    ],
-  },
-  "license-terms": {
-    label: "License Terms",
-    title: "License Terms",
-    metaTitle: "License Terms – Regular & Extended License",
-    description: "What you can and cannot do with a BitesOfWellness Regular or Extended License.",
-    updated: UPDATED,
-    blocks: [
-      {
-        heading: "Regular License",
-        body: ["A Regular License lets you use the product to create one end product for yourself or one client, deployed on one domain."],
-        list: ["Lifetime licence validity & free updates", "Permitted for 1 domain", "6 months of basic support (guidance only)"],
+        heading: "What Happens Next",
+        body: ["Once we have checked the photos, we will send a replacement or refund you. Refunds go back to the original payment method within 7–10 working days."],
       },
       {
-        heading: "Extended License",
-        body: ["An Extended License includes everything in the Regular License plus ready-to-launch configuration and dedicated support."],
-        list: ["Android, iOS, web & admin panel configuration (if applicable)", "6 months of dedicated support", "Free setup assistance"],
+        heading: "Opened Products",
+        body: ["For hygiene and safety, we can't take back food products that have been opened, unless there is something wrong with them."],
       },
       {
-        heading: "Restrictions",
-        body: ["You may not resell, redistribute or share the source code as a stand-alone product, template or starter kit, whether modified or unmodified."],
+        heading: "How to Contact Us",
+        body: ["Email support@bitesofwellness.in or message us on WhatsApp. Nothing here limits your rights under the Consumer Protection Act, 2019."],
       },
     ],
   },
@@ -129,7 +117,7 @@ export const infoPages = {
     label: "Terms and Conditions",
     title: "Terms and Conditions",
     metaTitle: "Terms and Conditions",
-    description: "The terms that apply when you use the BitesOfWellness website, products and installation services.",
+    description: "The terms that apply when you use the BitesOfWellness website and buy our products.",
     updated: UPDATED,
     blocks: [
       {
@@ -137,100 +125,58 @@ export const infoPages = {
         body: ["By using this website you agree to these terms. Please do not misuse the site, attempt to gain unauthorised access or interfere with its normal operation."],
       },
       {
-        heading: "Installation & Reskinning",
-        body: ["Installation and reskinning services require the access details listed on the Installation page. Timelines begin once all required access has been provided."],
+        heading: "Orders and Prices",
+        body: [
+          "Prices are in Indian rupees and include all taxes. Any delivery charge is shown before you pay. Your order is confirmed once we receive your payment.",
+          "If a product turns out to be unavailable after you have paid, we will tell you and refund you in full.",
+        ],
       },
       {
-        heading: "Third-Party Services",
-        body: ["Our products integrate with third-party services such as Firebase, payment gateways and map providers. Their fees and terms are your responsibility."],
+        heading: "Delivery",
+        body: ["We deliver within India only. Please give a complete address and a phone number the courier can reach you on."],
+      },
+      {
+        heading: "Health Information",
+        body: [
+          "Our products are nutrition products, not medicines. They are not meant to diagnose, treat, cure or prevent any disease. Results differ from person to person.",
+          "Read the label before use, and ask your doctor first if you are pregnant, breastfeeding, have an allergy or a health condition, or take medication.",
+        ],
+      },
+      {
+        heading: "Trademarks",
+        body: ["Herbalife and its product names are trademarks of Herbalife. BitesOfWellness runs this website."],
       },
       {
         heading: "Limitation of Liability",
-        body: ["Products are provided as described. BitesOfWellness is not liable for indirect losses arising from the use of our products or services."],
+        body: ["BitesOfWellness is not liable for indirect losses arising from the use of this website or our products. Nothing here limits your rights under the Consumer Protection Act, 2019."],
       },
     ],
   },
   "help-center": {
     label: "Help Center",
     title: "Help Center",
-    metaTitle: "Help Center – Product Support & Guides",
-    description: "Find answers about downloads, installation, updates, licences and support for BitesOfWellness products.",
+    metaTitle: "Help Center – Orders, Delivery & Payment",
+    description: "Help with ordering, payment, delivery and invoices at BitesOfWellness.",
     blocks: [
       {
-        heading: "Getting Started",
-        body: ["After purchase you'll receive a download link and your licence key by email. Follow the documentation included with each product to set up the admin panel first, then the apps."],
+        heading: "Placing an Order",
+        body: ["Create an account or log in, add products to your cart, enter your delivery address and pay on Razorpay's secure page."],
       },
       {
-        heading: "Updating Your Product",
-        body: ["All products include free lifetime updates. Download the latest version from your account and follow the update guide to migrate safely."],
+        heading: "Paying for an Unpaid Order",
+        body: ["If your payment didn't go through, your order is saved. Open My Account and press the Pay button on that order."],
       },
       {
-        heading: "Opening a Support Ticket",
-        body: ["Contact us with your order ID, product name and a clear description or screenshot of the issue. Our team replies within 1-2 business days."],
-      },
-    ],
-  },
-  documentation: {
-    label: "Documentation",
-    title: "Documentation",
-    metaTitle: "Documentation – Setup Guides for Every Product",
-    description: "Step-by-step setup guides for BitesOfWellness Flutter apps, Laravel admin panels, Next.js storefronts and product kits.",
-    blocks: [
-      {
-        heading: "Admin Panel (Laravel)",
-        body: ["Upload the admin panel to your server, create a MySQL database, run the web installer and configure your .env settings for mail, storage and payments."],
+        heading: "Following Your Order",
+        body: ["My Account shows when your order is packed, shipped and delivered, along with any message from our team, such as a tracking number."],
       },
       {
-        heading: "Mobile Apps (Flutter)",
-        body: ["Install the Flutter SDK, update the base URL and Firebase configuration, change the package name and app icon, then build for Android and iOS."],
+        heading: "Invoices",
+        body: ["Paid orders have a Download invoice link in My Account."],
       },
       {
-        heading: "Web Storefront (Next.js)",
-        body: ["Install dependencies, set the API URL in your environment file, build the project and deploy it to any Node.js host or Vercel."],
-      },
-      {
-        heading: "Change Logs",
-        body: ["Each product page lists the current version and last update date. Detailed change logs are included in the download package."],
-      },
-    ],
-  },
-  blogs: {
-    label: "Blogs",
-    title: "Blogs",
-    metaTitle: "Blog – Guides for Launching Food, Fitness & Wellness Apps",
-    description: "Practical guides on launching and growing grocery delivery, diet planner, fitness and wellness app businesses.",
-    blocks: [
-      {
-        heading: "How to Launch a Grocery Delivery App in 30 Days",
-        body: ["Using ready-made source code, you can go from idea to live app in weeks. Start with your delivery zones, onboard stores, configure payments and publish to the stores."],
-      },
-      {
-        heading: "5 Features Every Diet Planner App Needs",
-        body: ["Personalised meal plans, easy food logging, progress tracking, reminders and access to experts keep users engaged and subscribed."],
-      },
-      {
-        heading: "Monetisation Models for Wellness Apps",
-        body: ["Subscriptions, commissions, featured listings, in-app purchases and advertising can be combined to create a sustainable wellness business."],
-      },
-    ],
-  },
-  "exclusive-license": {
-    label: "Exclusive License",
-    title: "Exclusive License",
-    metaTitle: "Exclusive License – Own a Product Exclusively",
-    description: "Buy exclusive rights to a BitesOfWellness product so that no one else can purchase the same code.",
-    blocks: [
-      {
-        heading: "What Is an Exclusive License?",
-        body: ["An Exclusive License removes the product from public sale and grants you sole commercial rights to the source code, including full white-labelling."],
-      },
-      {
-        heading: "Who Is It For?",
-        body: ["Funded startups, enterprises and agencies that want a unique product foundation without competitors using the same code."],
-      },
-      {
-        heading: "How to Apply",
-        body: ["Contact our team with the product you are interested in. We'll share pricing, a transfer agreement and a delivery timeline."],
+        heading: "Need More Help?",
+        body: ["Contact us with your order number and a short description or photo of the problem."],
       },
     ],
   },

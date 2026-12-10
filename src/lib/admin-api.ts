@@ -1,7 +1,7 @@
 import "server-only";
 
 /**
- * The admin panel holds everything: products, plans, customers, orders, payments and messages.
+ * The admin panel holds everything: products, customers, orders, payments and messages.
  * This site keeps no data of its own. Needs ADMIN_API_URL and ADMIN_APP_KEY (the admin's APP_API_KEY).
  */
 const base = () => (process.env.ADMIN_API_URL ?? "").trim().replace(/\/$/, "");

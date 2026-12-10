@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     url: site.url,
     title: site.title,
     description: site.description,
-    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: `${site.name} – ready-made wellness app source code` }],
+    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: `${site.name} – Herbalife products and kits` }],
   },
   twitter: {
     card: "summary_large_image",
@@ -43,7 +43,7 @@ export const metadata: Metadata = {
     follow: true,
     googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
   },
-  category: "technology",
+  category: "shopping",
 };
 
 export const viewport: Viewport = {
@@ -91,7 +91,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         >
           Skip to main content
         </a>
-        <StoreProvider usdRate={catalog.usdRate} whatsapp={catalog.contact.whatsapp}>
+        <StoreProvider whatsapp={catalog.contact.whatsapp}>
           <Header />
           <main id="main" className="flex-1">
             {children}

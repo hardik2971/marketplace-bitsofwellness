@@ -1,17 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { CircleArrowRight, CircleCheck, LoaderCircle } from "lucide-react";
 
-const inquiryTypes = [
-  "Product Purchase",
-  "Installation Service",
-  "Customization Request",
-  "Server Setup",
-  "Technical Support",
-  "Extended License",
-  "Other",
-];
+const inquiryTypes = ["Product Question", "Help Choosing a Product", "My Order", "Delivery", "Return or Refund", "Other"];
 
 const countryCodes = [
   { code: "+91", label: "+91 (India)" },
@@ -28,24 +20,6 @@ export function ContactForm() {
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState("");
   const [inquiry, setInquiry] = useState("");
-  const [context, setContext] = useState("");
-
-  // Pre-fill from ?product= / ?plan= links elsewhere on the site.
-  useEffect(() => {
-    const sp = new URLSearchParams(window.location.search);
-    const product = sp.get("product");
-    const plan = sp.get("plan");
-    /* eslint-disable react-hooks/set-state-in-effect -- one-time sync from the URL after hydration */
-    if (plan && plan !== "none") {
-      setInquiry("Installation Service");
-      setContext(`Installation plan: ${plan}${product ? ` · Product: ${product}` : ""}`);
-    } else if (product) {
-      setInquiry("Product Purchase");
-      setContext(`Product: ${product}${sp.get("license") ? ` · License: ${sp.get("license")}` : ""}`);
-    }
-    /* eslint-enable react-hooks/set-state-in-effect */
-  }, []);
-
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
@@ -83,13 +57,13 @@ export function ContactForm() {
   return (
     <form onSubmit={onSubmit} noValidate className="overflow-hidden rounded-2xl border border-line bg-white">
       <h2 className="border-b border-line px-4 py-4 text-base font-semibold text-ink sm:px-5">
-        Installation Details &amp; Requirements
+        Your Message
       </h2>
 
       <div className="space-y-6 px-4 py-6 sm:px-6">
         <div>
           <label htmlFor="inquiry" className="text-base text-ink">
-            Inquiry Type{req}
+            What is it about?{req}
           </label>
           <select
             id="inquiry"
@@ -100,7 +74,7 @@ export function ContactForm() {
             className={`field mt-2 ${inquiry ? "text-ink" : "text-gray-500"}`}
           >
             <option value="" disabled>
-              Please share your server, domain, access details, or any specific requirements...
+              Choose one
             </option>
             {inquiryTypes.map((t) => (
               <option key={t} value={t} className="text-ink">
@@ -115,7 +89,7 @@ export function ContactForm() {
             <label htmlFor="name" className="text-base text-ink">
               Full Name{req}
             </label>
-            <input id="name" name="name" required minLength={2} autoComplete="name" placeholder="Mr. Jack Williams" className="field mt-2" />
+            <input id="name" name="name" required minLength={2} autoComplete="name" placeholder="Your name" className="field mt-2" />
           </div>
           <div>
             <label htmlFor="email" className="text-base text-ink">
@@ -169,15 +143,13 @@ export function ContactForm() {
 
         <div>
           <label htmlFor="message" className="text-base text-ink">
-            Requirements <span className="text-muted">(optional)</span>
+            Message <span className="text-muted">(optional)</span>
           </label>
           <textarea
             id="message"
             name="message"
             rows={4}
-            defaultValue={context}
-            key={context}
-            placeholder="Tell us about your server, domain, access details, or any specific requirements…"
+            placeholder="Your question. For an order, please add the order number."
             className="field mt-2 resize-y"
           />
         </div>
@@ -185,7 +157,7 @@ export function ContactForm() {
         {status === "sent" && (
           <p role="status" className="flex items-center gap-2 rounded-lg bg-brand-50 px-4 py-3 text-sm font-medium text-brand-800">
             <CircleCheck aria-hidden="true" className="size-5" />
-            Thank you! Your request has been received. Our experts will get back to you within 1-2 business days.
+            Thank you! Your message has been received. We will get back to you within 1-2 business days.
           </p>
         )}
         {status === "error" && (
@@ -201,7 +173,7 @@ export function ContactForm() {
           disabled={status === "sending"}
           className="inline-flex items-center gap-2 rounded-lg bg-gray-700 px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-brand-700 disabled:opacity-70"
         >
-          {status === "sending" ? "Sending…" : "Submit Request"}
+          {status === "sending" ? "Sending…" : "Send Message"}
           {status === "sending" ? (
             <LoaderCircle aria-hidden="true" className="size-5 animate-spin" />
           ) : (

@@ -4,7 +4,7 @@ import { LoginForm } from "@/components/LoginForm";
 
 export const metadata: Metadata = {
   title: "Login",
-  description: "Sign in to your BitesOfWellness account to buy products and download your purchases, licences and invoices.",
+  description: "Sign in to your BitesOfWellness account to buy Herbalife products and kits, follow your orders and download invoices.",
   alternates: { canonical: "/login" },
   robots: { index: true, follow: true },
 };
@@ -18,7 +18,7 @@ export default function LoginPage() {
             <Logo className="h-14 w-auto" />
           </div>
           <h1 className="mt-6 text-center text-2xl font-semibold text-ink">Welcome back</h1>
-          <p className="mt-2 text-center text-base text-body">Log in to buy products and access your downloads.</p>
+          <p className="mt-2 text-center text-base text-body">Log in to buy products and follow your orders.</p>
           <LoginForm />
         </div>
       </div>

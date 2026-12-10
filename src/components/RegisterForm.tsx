@@ -256,10 +256,6 @@ export function RegisterForm() {
                 I agree to the{" "}
                 <Link href="/terms-and-conditions" target="_blank" className="font-medium text-brand-600 underline underline-offset-2">
                   Terms and Conditions
-                </Link>
-                ,{" "}
-                <Link href="/license-terms" target="_blank" className="font-medium text-brand-600 underline underline-offset-2">
-                  License Terms
                 </Link>{" "}
                 and{" "}
                 <Link href="/privacy-policy" target="_blank" className="font-medium text-brand-600 underline underline-offset-2">

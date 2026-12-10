@@ -1,23 +1,17 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Filter, SlidersHorizontal, Star, X } from "lucide-react";
+import { Filter, SlidersHorizontal, X } from "lucide-react";
 import { ProductCard } from "./ProductCard";
-import type { Product } from "@/data/products";
+import type { Product } from "@/lib/catalog-types";
 
 /** "all", "featured" or a category key. */
 type CatFilter = string;
-type Sort = "newest" | "popular" | "rating" | "price-asc" | "price-desc";
-
-const toTime = (d: string) => {
-  const [dd, mm, yy] = d.split("-").map(Number);
-  return new Date(yy, mm - 1, dd).getTime();
-};
+type Sort = "recommended" | "newest" | "price-asc" | "price-desc";
 
 const sortLabels: Record<Sort, string> = {
+  recommended: "Recommended",
   newest: "Newest First",
-  popular: "Best Selling",
-  rating: "Top Rated",
   "price-asc": "Price: Low to High",
   "price-desc": "Price: High to Low",
 };
@@ -25,20 +19,16 @@ const sortLabels: Record<Sort, string> = {
 export function ProductsExplorer({
   products,
   categories,
-  inlineThumbs = {},
 }: {
   products: Product[];
   categories: { key: string; label: string }[];
-  /** slug -> data URI for the first cards in the default order (LCP). */
-  inlineThumbs?: Record<string, string>;
 }) {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<CatFilter>("all");
   const [minIn, setMinIn] = useState("");
   const [maxIn, setMaxIn] = useState("");
   const [range, setRange] = useState<{ min?: number; max?: number }>({});
-  const [ratings, setRatings] = useState<number[]>([]);
-  const [sort, setSort] = useState<Sort>("newest");
+  const [sort, setSort] = useState<Sort>("recommended");
   const [showFilters, setShowFilters] = useState(false);
 
   // Read ?q= and ?category= once on mount (keeps the page statically rendered).
@@ -73,27 +63,24 @@ export function ProductsExplorer({
     const out = products.filter((p) => {
       if (cat === "featured" && !p.featured) return false;
       if (cat !== "all" && cat !== "featured" && p.category !== cat) return false;
-      if (term && !`${p.title} ${p.name} ${p.tagline} ${p.summary}`.toLowerCase().includes(term)) return false;
+      if (term && !`${p.name} ${p.categoryLabel} ${p.description}`.toLowerCase().includes(term)) return false;
       if (range.min !== undefined && p.price < range.min) return false;
       if (range.max !== undefined && p.price > range.max) return false;
-      if (ratings.length && !(p.rating && ratings.includes(Math.floor(p.rating)))) return false;
       return true;
     });
     return out.sort((a, b) => {
       switch (sort) {
-        case "popular":
-          return (b.sales ?? 0) - (a.sales ?? 0);
-        case "rating":
-          return (b.rating ?? 0) - (a.rating ?? 0);
+        case "newest":
+          return b.createdAt.localeCompare(a.createdAt) || b.id - a.id;
         case "price-asc":
           return a.price - b.price;
         case "price-desc":
           return b.price - a.price;
         default:
-          return toTime(b.releaseDate) - toTime(a.releaseDate);
+          return 0; // the order set in the admin
       }
     });
-  }, [products, q, cat, range, ratings, sort]);
+  }, [products, q, cat, range, sort]);
 
   const applyPrice = (e: React.FormEvent) => {
     e.preventDefault();
@@ -106,7 +93,6 @@ export function ProductsExplorer({
     setMinIn("");
     setMaxIn("");
     setRange({});
-    setRatings([]);
   };
 
   const catOptions: { key: CatFilter; label: string }[] = [
@@ -139,7 +125,7 @@ export function ProductsExplorer({
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="e.g. Grocery"
+              placeholder="e.g. Vanilla"
               className="field mt-3 py-2.5 text-sm"
             />
           </div>
@@ -179,7 +165,7 @@ export function ProductsExplorer({
             </ul>
           </fieldset>
 
-          <form onSubmit={applyPrice} className="border-b border-line px-5 py-5">
+          <form onSubmit={applyPrice} className="px-5 py-5">
             <h3 className="text-base font-medium text-ink">Price Range (INR)</h3>
             <div className="mt-3 grid grid-cols-2 gap-3">
               <div>
@@ -218,36 +204,6 @@ export function ProductsExplorer({
             </button>
           </form>
 
-          <fieldset className="px-5 py-5">
-            <legend className="float-left mb-3 w-full text-base font-medium text-ink">Ratings</legend>
-            <ul className="clear-both space-y-2.5">
-              {[5, 4, 3, 2, 1].map((r) => (
-                <li key={r}>
-                  <label className="flex cursor-pointer items-center gap-3 py-0.5">
-                    <input
-                      type="checkbox"
-                      checked={ratings.includes(r)}
-                      onChange={(e) =>
-                        setRatings((prev) => (e.target.checked ? [...prev, r] : prev.filter((x) => x !== r)))
-                      }
-                      className="size-5 rounded border-gray-400 accent-brand-600"
-                    />
-                    <span aria-hidden="true" className="flex gap-0.5">
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <Star
-                          key={i}
-                          className={`size-4 ${i < r ? "fill-accent-500 text-accent-500" : "fill-gray-200 text-gray-200"}`}
-                        />
-                      ))}
-                    </span>
-                    <span className="text-sm text-ink">
-                      ({r})<span className="sr-only"> stars</span>
-                    </span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-          </fieldset>
         </div>
       </aside>
 
@@ -293,7 +249,7 @@ export function ProductsExplorer({
         {list.length ? (
           <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {list.map((p, i) => (
-              <ProductCard key={p.slug} product={p} eager={i < 2} src={i < 2 ? inlineThumbs[p.slug] : undefined} />
+              <ProductCard key={p.id} product={p} eager={i < 2} />
             ))}
           </div>
         ) : (

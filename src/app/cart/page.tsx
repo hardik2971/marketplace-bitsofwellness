@@ -19,7 +19,7 @@ export default async function CartPage() {
           { href: "/cart", label: "Cart" },
         ]}
         title="Shopping Cart"
-        description="Review your selected products, licences and installation plans."
+        description="Check your products and quantities before you pay."
       />
       <div className="bg-soft">
         <div className="container-x py-10">

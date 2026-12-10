@@ -1,33 +1,23 @@
-import type { Product } from "@/data/products";
-import type { Plan } from "@/data/installation";
+import type { Product } from "./catalog-types";
 
-export type License = "regular" | "extended";
+/** Most of one product in one order. The admin allows the same. */
+export const MAX_QTY = 20;
 
 /** What the cart and checkout need to show prices. The admin works out the real charge again. */
 export type Shop = {
-  products: Pick<Product, "slug" | "name" | "title" | "image" | "price" | "extendedPrice">[];
-  plans: Pick<Plan, "key" | "name" | "price">[];
-  gstPercent: number;
+  products: Pick<Product, "id" | "slug" | "name" | "image" | "price">[];
+  delivery: Delivery;
 };
 
-export const shopOf = (c: { products: Product[]; plans: Plan[]; gstPercent: number }): Shop => ({
-  products: c.products.map(({ slug, name, title, image, price, extendedPrice }) => ({ slug, name, title, image, price, extendedPrice })),
-  plans: c.plans.map(({ key, name, price }) => ({ key, name, price })),
-  gstPercent: c.gstPercent,
+/** Delivery is free from `freeAbove` rupees, otherwise `charge`. */
+export type Delivery = { freeAbove: number; charge: number };
+
+export const shopOf = (c: { products: Product[]; delivery: Delivery }): Shop => ({
+  products: c.products.map(({ id, slug, name, image, price }) => ({ id, slug, name, image, price })),
+  delivery: c.delivery,
 });
 
-/** What a cart line costs. Returns null for products and plans no longer on sale. */
-export function priceLine(shop: Shop, slug: string, license: License, planKey: string) {
-  const product = shop.products.find((p) => p.slug === slug);
-  if (!product) return null;
-  const plan = planKey === "none" ? undefined : shop.plans.find((x) => x.key === planKey);
-  if (planKey !== "none" && !plan) return null;
-  const licensePrice = license === "extended" ? product.extendedPrice : product.price;
-  const planPrice = plan?.price ?? 0;
-  return { product, plan, licensePrice, planPrice, total: licensePrice + planPrice };
-}
-
-export function totals(subtotal: number, gstPercent: number) {
-  const tax = Math.round((subtotal * gstPercent) / 100);
-  return { subtotal, tax, total: subtotal + tax };
+export function totals(subtotal: number, d: Delivery) {
+  const delivery = subtotal === 0 || subtotal >= d.freeAbove ? 0 : d.charge;
+  return { subtotal, delivery, total: subtotal + delivery };
 }

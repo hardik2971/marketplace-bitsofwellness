@@ -22,8 +22,6 @@ export default async function AccountPage() {
     ["Name", `${user.firstName} ${user.lastName}`],
     ["Email", user.email],
     ["Phone", `${user.countryCode} ${user.phone}`],
-    ["Company", user.company || "—"],
-    ["Country", user.country],
     ["Member since", formatDate(user.createdAt)],
   ];
 
@@ -35,7 +33,7 @@ export default async function AccountPage() {
           { href: "/account", label: "My Account" },
         ]}
         title={`Hi, ${user.firstName}`}
-        description="Manage your profile, orders, downloads and licences."
+        description="Your profile, orders and invoices."
       />
       <div className="bg-soft">
         <div className="container-x grid gap-6 py-10 lg:grid-cols-[340px_1fr] lg:items-start">
@@ -70,7 +68,7 @@ export default async function AccountPage() {
               <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-14 text-center">
                 <Package aria-hidden="true" className="mx-auto size-12 text-brand-600" strokeWidth={1.5} />
                 <p className="mt-4 text-lg font-semibold text-ink">No orders yet</p>
-                <p className="mt-2 text-body">When you buy a product it will appear here with its download links.</p>
+                <p className="mt-2 text-body">When you buy something, you can follow its delivery here.</p>
                 <Link href="/products" className="btn-primary mt-6">
                   Browse Products
                 </Link>

@@ -5,9 +5,9 @@ import { Faq } from "@/components/Faq";
 import { getCatalog } from "@/lib/catalog";
 
 export const metadata: Metadata = {
-  title: "FAQs – Source Code, Licenses, Installation & Support",
+  title: "FAQs – Orders, Delivery & Payment",
   description:
-    "Answers to common questions about BitesOfWellness app source code, regular vs extended licenses, installation services, refunds, payments and support.",
+    "Answers to common questions about ordering Herbalife products and kits from BitesOfWellness: delivery, payment, refunds and choosing a product.",
   alternates: { canonical: "/faqs" },
   openGraph: { url: "/faqs" },
 };
@@ -22,7 +22,7 @@ export default async function FaqsPage() {
           { href: "/faqs", label: "FAQs" },
         ]}
         title="Frequently Asked Questions"
-        description="Everything you need to know about our products, licences, installation services and support."
+        description="Ordering, delivery, payment and choosing a product."
       />
       <section aria-labelledby="all-q" className="container-x max-w-5xl py-12 lg:py-16">
         <h2 id="all-q" className="sr-only">All questions</h2>

@@ -10,61 +10,22 @@ import { OrderSummary } from "./OrderSummary";
 import { useCartLines } from "./CartView";
 import type { Shop } from "@/lib/pricing";
 import { inr } from "@/lib/site";
-import { countries, EMAIL_RE, GSTIN_RE, indianStates, PHONE_RE, POSTAL_RE } from "@/lib/validation";
+import { deliveryErrors, indianStates, type DeliveryDetails } from "@/lib/validation";
 
-type Billing = {
-  fullName: string;
-  email: string;
-  phone: string;
-  company: string;
-  gstin: string;
-  address: string;
-  city: string;
-  state: string;
-  postalCode: string;
-  country: string;
-};
-
-const empty: Billing = {
-  fullName: "",
-  email: "",
-  phone: "",
-  company: "",
-  gstin: "",
-  address: "",
-  city: "",
-  state: "",
-  postalCode: "",
-  country: "India",
-};
-
-function validate(b: Billing, terms: boolean) {
-  const e: Record<string, string> = {};
-  if (b.fullName.trim().length < 2) e.fullName = "Enter your full name.";
-  if (!EMAIL_RE.test(b.email.trim())) e.email = "Enter a valid email.";
-  if (!PHONE_RE.test(b.phone.replace(/[\s-]/g, ""))) e.phone = "Enter a valid phone number.";
-  if (b.gstin && !GSTIN_RE.test(b.gstin.trim().toUpperCase())) e.gstin = "Enter a valid 15-character GSTIN.";
-  if (b.address.trim().length < 5) e.address = "Enter your street address.";
-  if (b.city.trim().length < 2) e.city = "Enter your city.";
-  if (b.state.trim().length < 2) e.state = "Enter your state.";
-  if (!POSTAL_RE.test(b.postalCode.trim())) e.postalCode = "Enter a valid PIN / postal code.";
-  if (!b.country) e.country = "Choose your country.";
-  if (!terms) e.acceptTerms = "Please accept the license terms.";
-  return e;
-}
+const empty: DeliveryDetails = { fullName: "", email: "", phone: "", address: "", city: "", state: "", pinCode: "" };
 
 export function CheckoutForm({ shop }: { shop: Shop }) {
   const router = useRouter();
   const { ready, clearCart } = useStore();
-  const { lines, subtotal, tax, total } = useCartLines(shop);
-  const [b, setB] = useState<Billing>(empty);
+  const { lines, subtotal, delivery, total } = useCartLines(shop);
+  const [b, setB] = useState<DeliveryDetails>(empty);
   const [terms, setTerms] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState("");
   const [busy, setBusy] = useState(false);
   const [placed, setPlaced] = useState(false);
 
-  // Pre-fill billing details from the signed-in account.
+  // Pre-fill the name and contact details from the signed-in account.
   useEffect(() => {
     let cancelled = false;
     fetch("/api/auth/me", { cache: "no-store" })
@@ -80,8 +41,6 @@ export function CheckoutForm({ shop }: { shop: Shop }) {
           fullName: prev.fullName || `${user.firstName} ${user.lastName}`.trim(),
           email: prev.email || user.email,
           phone: prev.phone || user.phone,
-          company: prev.company || user.company || "",
-          country: user.country || prev.country,
         }));
       })
       .catch(() => undefined);
@@ -90,7 +49,7 @@ export function CheckoutForm({ shop }: { shop: Shop }) {
     };
   }, [router]);
 
-  const set = (k: keyof Billing, v: string) => {
+  const set = (k: keyof DeliveryDetails, v: string) => {
     setB((prev) => ({ ...prev, [k]: v }));
     if (errors[k]) setErrors((prev) => ({ ...prev, [k]: "" }));
     if (formError) setFormError("");
@@ -98,7 +57,7 @@ export function CheckoutForm({ shop }: { shop: Shop }) {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const errs = validate(b, terms);
+    const errs = deliveryErrors(b, terms);
     setErrors(errs);
     setFormError("");
     if (Object.keys(errs).length) {
@@ -111,9 +70,9 @@ export function CheckoutForm({ shop }: { shop: Shop }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          items: lines.map(({ item: { slug, license, plan } }) => ({ slug, license, plan })),
+          items: lines.map(({ product, qty }) => ({ productId: product.id, qty })),
           total,
-          billing: b,
+          delivery: b,
           acceptTerms: terms,
         }),
       });
@@ -159,15 +118,14 @@ export function CheckoutForm({ shop }: { shop: Shop }) {
     );
   }
 
-  const isIndia = b.country === "India";
-
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-6 lg:grid-cols-[1fr_400px] lg:items-start">
       <div className="space-y-6">
-        <section aria-labelledby="billing-title" className="rounded-2xl border border-line bg-white p-5 sm:p-6">
-          <h2 id="billing-title" className="text-lg font-semibold text-ink">
-            Billing Details
+        <section aria-labelledby="delivery-title" className="rounded-2xl border border-line bg-white p-5 sm:p-6">
+          <h2 id="delivery-title" className="text-lg font-semibold text-ink">
+            Delivery Details
           </h2>
+          <p className="mt-1 text-sm text-body">We deliver within India only.</p>
           <div className="mt-5 grid gap-5 sm:grid-cols-2">
             <Field label="Full Name" required error={errors.fullName}>
               {(a) => <input {...a} autoComplete="name" value={b.fullName} onChange={(e) => set("fullName", e.target.value)} className={fieldClass(errors.fullName)} />}
@@ -175,65 +133,30 @@ export function CheckoutForm({ shop }: { shop: Shop }) {
             <Field label="Email" required error={errors.email}>
               {(a) => <input {...a} type="email" autoComplete="email" value={b.email} onChange={(e) => set("email", e.target.value)} className={fieldClass(errors.email)} />}
             </Field>
-            <Field label="Phone" required error={errors.phone}>
+            <Field label="Mobile Number" required error={errors.phone}>
               {(a) => <input {...a} type="tel" inputMode="tel" autoComplete="tel" value={b.phone} onChange={(e) => set("phone", e.target.value)} className={fieldClass(errors.phone)} />}
-            </Field>
-            <Field label="Company" hint="Optional">
-              {(a) => <input {...a} autoComplete="organization" value={b.company} onChange={(e) => set("company", e.target.value)} className="field" />}
-            </Field>
-            <Field label="GSTIN" hint="Optional – for a GST invoice" error={errors.gstin} className="sm:col-span-2">
-              {(a) => (
-                <input
-                  {...a}
-                  value={b.gstin}
-                  onChange={(e) => set("gstin", e.target.value.toUpperCase())}
-                  placeholder="22AAAAA0000A1Z5"
-                  maxLength={15}
-                  className={fieldClass(errors.gstin)}
-                />
-              )}
             </Field>
             <Field label="Street Address" required error={errors.address} className="sm:col-span-2">
               {(a) => (
-                <input {...a} autoComplete="street-address" value={b.address} onChange={(e) => set("address", e.target.value)} placeholder="House / flat no., street, area" className={fieldClass(errors.address)} />
+                <input {...a} autoComplete="street-address" value={b.address} onChange={(e) => set("address", e.target.value)} placeholder="House / flat no., street, area, landmark" className={fieldClass(errors.address)} />
               )}
             </Field>
             <Field label="City" required error={errors.city}>
               {(a) => <input {...a} autoComplete="address-level2" value={b.city} onChange={(e) => set("city", e.target.value)} className={fieldClass(errors.city)} />}
             </Field>
-            <Field label="State / Region" required error={errors.state}>
-              {(a) =>
-                isIndia ? (
-                  <select {...a} autoComplete="address-level1" value={b.state} onChange={(e) => set("state", e.target.value)} className={fieldClass(errors.state)}>
-                    <option value="">Select state</option>
-                    {indianStates.map((s) => (
-                      <option key={s}>{s}</option>
-                    ))}
-                  </select>
-                ) : (
-                  <input {...a} autoComplete="address-level1" value={b.state} onChange={(e) => set("state", e.target.value)} className={fieldClass(errors.state)} />
-                )
-              }
-            </Field>
-            <Field label={isIndia ? "PIN Code" : "Postal Code"} required error={errors.postalCode}>
-              {(a) => <input {...a} inputMode={isIndia ? "numeric" : "text"} autoComplete="postal-code" value={b.postalCode} onChange={(e) => set("postalCode", e.target.value)} className={fieldClass(errors.postalCode)} />}
-            </Field>
-            <Field label="Country" required error={errors.country}>
+            <Field label="State" required error={errors.state}>
               {(a) => (
-                <select
-                  {...a}
-                  autoComplete="country-name"
-                  value={b.country}
-                  onChange={(e) => {
-                    set("country", e.target.value);
-                    set("state", "");
-                  }}
-                  className={fieldClass(errors.country)}
-                >
-                  {countries.map((c) => (
-                    <option key={c}>{c}</option>
+                <select {...a} autoComplete="address-level1" value={b.state} onChange={(e) => set("state", e.target.value)} className={fieldClass(errors.state)}>
+                  <option value="">Select state</option>
+                  {indianStates.map((s) => (
+                    <option key={s}>{s}</option>
                   ))}
                 </select>
+              )}
+            </Field>
+            <Field label="PIN Code" required error={errors.pinCode}>
+              {(a) => (
+                <input {...a} inputMode="numeric" maxLength={6} autoComplete="postal-code" value={b.pinCode} onChange={(e) => set("pinCode", e.target.value)} className={fieldClass(errors.pinCode)} />
               )}
             </Field>
           </div>
@@ -257,19 +180,15 @@ export function CheckoutForm({ shop }: { shop: Shop }) {
       <div className="space-y-4 lg:sticky lg:top-24">
         <section aria-labelledby="items-title" className="rounded-2xl border border-line bg-white p-5 sm:p-6">
           <h2 id="items-title" className="text-lg font-semibold text-ink">
-            Your Items ({lines.length})
+            Your Items
           </h2>
           <ul className="mt-4 space-y-3">
-            {lines.map(({ item, line }) => (
-              <li key={item.id} className="flex justify-between gap-3 text-sm">
-                <span className="min-w-0">
-                  <span className="line-clamp-1 font-medium text-ink">{line.product.name}</span>
-                  <span className="block text-body">
-                    {item.license === "extended" ? "Extended" : "Regular"} license
-                    {line.plan ? ` + ${line.plan.name} installation` : ""}
-                  </span>
+            {lines.map(({ product, qty, total: lineTotal }) => (
+              <li key={product.id} className="flex justify-between gap-3 text-sm">
+                <span className="min-w-0 text-ink">
+                  <span className="font-semibold">{qty} ×</span> {product.name}
                 </span>
-                <span className="shrink-0 font-medium text-ink">{inr(line.total)}</span>
+                <span className="shrink-0 font-medium text-ink">{inr(lineTotal)}</span>
               </li>
             ))}
           </ul>
@@ -278,7 +197,7 @@ export function CheckoutForm({ shop }: { shop: Shop }) {
           </Link>
         </section>
 
-        <OrderSummary gstPercent={shop.gstPercent} subtotal={subtotal} tax={tax} total={total}>
+        <OrderSummary subtotal={subtotal} delivery={delivery} total={total}>
           <div className="mt-5">
             <label className="flex cursor-pointer items-start gap-2.5 text-sm text-ink">
               <input
@@ -294,8 +213,8 @@ export function CheckoutForm({ shop }: { shop: Shop }) {
               />
               <span>
                 I agree to the{" "}
-                <Link href="/license-terms" target="_blank" className="font-medium text-brand-600 underline underline-offset-2">
-                  License Terms
+                <Link href="/terms-and-conditions" target="_blank" className="font-medium text-brand-600 underline underline-offset-2">
+                  Terms and Conditions
                 </Link>{" "}
                 and{" "}
                 <Link href="/refund-policy" target="_blank" className="font-medium text-brand-600 underline underline-offset-2">

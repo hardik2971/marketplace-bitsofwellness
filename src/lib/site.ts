@@ -4,26 +4,23 @@ export const site = {
   name: "BitesOfWellness",
   legalName: "BitesOfWellness",
   url: (process.env.NEXT_PUBLIC_SITE_URL || DEFAULT_SITE_URL).replace(/\/$/, ""),
-  title: "BitesOfWellness – Ready-Made Health, Food & Wellness App Source Code & Product Kits",
+  title: "BitesOfWellness – Herbalife Nutrition Products & Kits Online",
   description:
-    "Buy ready-made food delivery, diet planner, fitness and wellness app source code with admin panels, plus ready-to-launch product kits and expert installation. Launch your health business faster.",
-  // Contact details, social links, GST and the dollar rate are set in the admin (Settings → Marketplace).
-  // These are used only until the admin is connected.
+    "Shop Herbalife Nutrition shakes, protein, energy drinks and ready-made kits online. Pay securely with Razorpay and get them delivered to your home in India.",
+  // Contact details and social links are set in the admin (Settings → Marketplace). These are the fallback.
   email: "support@bitesofwellness.in",
   phone: "+91 8866993323",
   whatsapp: "918866993323",
   locale: "en_IN",
   currency: "INR",
   keywords: [
-    "food delivery app source code",
-    "grocery app source code",
-    "diet planner app",
-    "fitness app source code",
-    "wellness app product kit",
-    "Flutter app source code",
-    "Laravel admin panel",
-    "Next.js storefront",
-    "health app template",
+    "Herbalife products online",
+    "Herbalife Formula 1 shake",
+    "Herbalife ShakeMate",
+    "Herbalife Afresh energy drink",
+    "Herbalife kit",
+    "meal replacement shake India",
+    "protein powder",
     "BitesOfWellness",
   ],
 } as const;
@@ -37,41 +34,22 @@ export const social = [
   { key: "whatsapp", label: "WhatsApp", href: "https://wa.me/918866993323" },
 ] as const;
 
-export type Currency = "INR" | "USD";
-/** INR per 1 USD for display, and GST, until the admin is connected. */
-export const USD_RATE = 84;
-export const GST_PERCENT = 18;
-
-export const currencies: { code: Currency; label: string }[] = [
-  { code: "USD", label: "USD - $" },
-  { code: "INR", label: "INR - ₹" },
-];
-
-/** Format an INR amount in the chosen display currency. */
-export const formatPrice = (amountInr: number, currency: Currency, usdRate: number) => {
-  if (currency === "USD") {
-    const usd = amountInr / usdRate;
-    return "$" + usd.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  }
-  return inr(amountInr);
-};
-
 export const nav = [
   { href: "/", label: "Home" },
   { href: "/products", label: "Products" },
-  { href: "/installation", label: "Installation" },
+  { href: "/kits", label: "Kits" },
   { href: "/contact-us", label: "Contact Us" },
 ] as const;
 
 export const footerNav = [
   {
-    title: "Marketplace",
+    title: "Shop",
     links: [
       { href: "/", label: "Home" },
       { href: "/products", label: "Products" },
-      { href: "/blogs", label: "Blogs" },
-      { href: "/installation", label: "Installation" },
-      { href: "/exclusive-license", label: "Exclusive License" },
+      { href: "/kits", label: "Kits" },
+      { href: "/cart", label: "Cart" },
+      { href: "/account", label: "My Orders" },
     ],
   },
   {
@@ -79,7 +57,6 @@ export const footerNav = [
     links: [
       { href: "/contact-us", label: "Contact Us" },
       { href: "/help-center", label: "Help Center" },
-      { href: "/documentation", label: "Documentation" },
       { href: "/faqs", label: "FAQs" },
     ],
   },
@@ -88,7 +65,6 @@ export const footerNav = [
     links: [
       { href: "/privacy-policy", label: "Privacy Policy" },
       { href: "/refund-policy", label: "Refund Policy" },
-      { href: "/license-terms", label: "License Terms" },
       { href: "/terms-and-conditions", label: "Terms and Conditions" },
       { href: "/cookies-policy", label: "Cookies Policy" },
     ],

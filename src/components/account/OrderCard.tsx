@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Download, FileText } from "lucide-react";
+import { FileText } from "lucide-react";
 import type { Order } from "@/lib/orders";
 import { inr } from "@/lib/site";
 import { PayNow } from "./PayNow";
@@ -11,7 +11,7 @@ function badge(o: Order) {
   if (o.status === "CANCELLED") return { label: "Cancelled", good: false };
   if (o.paymentStatus === "REFUNDED") return { label: "Refunded", good: false };
   if (o.paymentStatus === "PENDING") return { label: "Payment pending", good: false };
-  return { label: o.status === "IN_PROGRESS" ? "Paid · in progress" : o.status === "COMPLETED" ? "Paid · completed" : "Paid", good: true };
+  return { label: { NEW: "Order confirmed", PACKED: "Packed", SHIPPED: "Shipped", DELIVERED: "Delivered" }[o.status], good: true };
 }
 
 export function OrderCard({ order, headingLevel = "h3" }: { order: Order; headingLevel?: "h2" | "h3" }) {
@@ -29,29 +29,15 @@ export function OrderCard({ order, headingLevel = "h3" }: { order: Order; headin
       </div>
       <ul className="divide-y divide-line">
         {order.items.map((it) => (
-          <li key={`${it.slug}-${it.license}-${it.plan}`} className="flex flex-wrap items-start justify-between gap-3 px-5 py-4">
-            <div className="min-w-0">
+          <li key={it.productId} className="flex items-start justify-between gap-3 px-5 py-4">
+            <p className="min-w-0">
               <Link href={`/products/${it.slug}`} className="font-medium text-ink hover:text-brand-600">
                 {it.name}
               </Link>
-              <p className="text-sm text-body">
-                {it.license === "extended" ? "Extended" : "Regular"} license
-                {it.planName ? ` + ${it.planName} installation` : ""}
-              </p>
-              {paid &&
-                (it.downloadUrl ? (
-                  <a
-                    href={it.downloadUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-brand-600 underline underline-offset-2"
-                  >
-                    <Download aria-hidden="true" className="size-4" /> Download files
-                  </a>
-                ) : (
-                  <p className="mt-2 text-sm text-body">Our team is preparing your files. The download link will show here.</p>
-                ))}
-            </div>
+              <span className="block text-sm text-body">
+                {it.qty} × {inr(it.price)}
+              </span>
+            </p>
             <p className="font-semibold text-ink">{inr(it.total)}</p>
           </li>
         ))}
@@ -62,14 +48,20 @@ export function OrderCard({ order, headingLevel = "h3" }: { order: Order; headin
           {order.customerNote}
         </p>
       )}
+      <p className="border-t border-line px-5 py-4 text-sm leading-6 text-body">
+        <strong className="block font-semibold text-ink">Delivering to</strong>
+        {order.name}, {order.phone}
+        <br />
+        {order.address}
+      </p>
       <dl className="grid gap-2 border-t border-line px-5 py-4 text-sm sm:grid-cols-3">
         <div>
-          <dt className="text-body">Subtotal</dt>
+          <dt className="text-body">Items</dt>
           <dd className="font-medium text-ink">{inr(order.subtotal)}</dd>
         </div>
         <div>
-          <dt className="text-body">GST ({order.gstPercent}%)</dt>
-          <dd className="font-medium text-ink">{inr(order.tax)}</dd>
+          <dt className="text-body">Delivery</dt>
+          <dd className="font-medium text-ink">{order.delivery ? inr(order.delivery) : "Free"}</dd>
         </div>
         <div>
           <dt className="text-body">{paid ? "Total paid" : "Total"}</dt>
